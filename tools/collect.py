@@ -195,3 +195,7 @@ if __name__=='__main__':
     try:
         import ski;ski.main()
     except BaseException as x:print('no ski data',repr(x)[:300],flush=True)
+    # daily records for the climatology page; if NOAA's database is down the last ones stay
+    try:
+        import records;records.main()
+    except BaseException as x:print('no records',repr(x)[:300],flush=True)
