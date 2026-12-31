@@ -4,15 +4,17 @@ let FF='NextGraphics,Montserrat,sans-serif';
 const MC={ECMWF:'#2f6fdb',EPS:'#2f6fdb',AIFS:'#0b8a7d',GFS:'#a45ad1',AIGFS:'#c2408f',AIFSENS:'#0b8a7d',AIGEFS:'#c2408f',REFS:'#d98a00',HRRR:'#d9483b',NBM:'#5b7083'};
 const SIZE={tv:{w:1920,h:1080,name:'TV',m:[0,150,1650,862],c:[-71.2,42.225],lat:2.29},feed:{w:1080,h:1350,name:'Feed',m:[0,190,1080,950],c:[-71.17,42.225],lat:2.29},story:{w:1080,h:1920,name:'Story',m:[0,440,1080,1080],c:[-71.14,42.175],lat:2.42}};
 const SCALE={sn:{t:[.1,1,2,3,4,6,8,12,18,24],c:['#dfe4ea','#c3dcf3','#93c1ea','#5a9bdc','#2c6cc0','#1c3f91','#5b2a96','#9a2fa6','#d8479b','#f7a8cf'],l:['0.1','1','2','3','4','6','8','12','18','24+'],u:'inches of snow'},
- pr:{t:[.1,.25,.5,.75,1,1.5,2,3,4,5],c:['#d5efc9','#a5dba0','#63bd74','#2b9250','#f4dc59','#f2ae3b','#e5742c','#c4342a','#8d1c4a','#c875c9'],l:['.10','.25','.50','.75','1','1.5','2','3','4','5+'],u:'inches of water'},
- od:{t:[10,20,30,40,50,60,70,80,90],c:['#e3f1f0','#c2e2df','#97cfca','#63b5b0','#349793','#187878','#0f5a62','#0b4150','#092b3b'],l:['10','20','30','40','50','60','70','80','90'],u:'percent chance'}};
+ pr:{t:[.1,.25,.5,.75,1,1.5,2,3,4,5],c:['#d5efc9','#a5dba0','#63bd74','#2b9250','#f4dc59','#f2ae3b','#e5742c','#c4342a','#8f1d1d','#4a1512'],l:['.10','.25','.50','.75','1','1.5','2','3','4','5+'],u:'inches of water'},
+ /* chance maps: snow in white, blue and pink like the snowfall map; rain and melted snow in greens */
+ od:{t:[10,20,30,40,50,60,70,80,90],c:['#dcebf8','#b9d7f1','#8dbde8','#5a9bdc','#2c6cc0','#1c3f91','#6a2c9c','#c23f98','#f7a8cf'],l:['10','20','30','40','50','60','70','80','90'],u:'percent chance'},
+ or:{t:[10,20,30,40,50,60,70,80,90],c:['#e2f3d9','#c5e8bb','#a0d89b','#74c47c','#48ab60','#2b8d4a','#1a7039','#0f532a','#07371b'],l:['10','20','30','40','50','60','70','80','90'],u:'percent chance'}};
 let back=null,look='everyday',LK=C.looks.everyday,logos={},D,V,G,kind='sn',size='tv',a=0,b=5,on=new Set(C.cities.filter(c=>c[3]).map(c=>c[0])),edit={},custom={},city='Boston',S,F,vals={},tok=0,cur=null;
 try{const q=JSON.parse(localStorage.getItem('cbs-weights-2'));if(q)custom=q;look=C.looks[localStorage.getItem('mc-look')]?localStorage.getItem('mc-look'):look;const o=JSON.parse(localStorage.getItem('cbs-towns'));if(Array.isArray(o))on=new Set(o)}catch(e){}
 const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),say=s=>{$('msg').textContent=s};
 const time=s=>new Date(Date.parse(D.t0)+s*6*36e5),TZ={timeZone:'America/New_York'};
 const tl=(s,o)=>time(s).toLocaleString('en-US',{...TZ,weekday:'short',hour:'numeric',...o});
-const th=()=>+kind.slice(2)||1,wet=()=>kind==='pr'||kind.startsWith('or'),vr=()=>wet()?1:0,isOd=()=>/^o[dr]/.test(kind),far=()=>S&&S.far,sc=()=>isOd()?SCALE.od:SCALE[kind==='pr'?'pr':'sn'];
+const th=()=>+kind.slice(2)||1,wet=()=>kind==='pr'||kind.startsWith('or'),vr=()=>wet()?1:0,isOd=()=>/^o[dr]/.test(kind),far=()=>S&&S.far,sc=()=>isOd()?SCALE[wet()?'or':'od']:SCALE[kind==='pr'?'pr':'sn'];
 const inch=v=>v==null?'–':kind==='pr'?(v<.005?'0"':v<1?v.toFixed(2).replace(/^0/,'')+'"':v.toFixed(1)+'"'):v<.05?'0"':v<1?(+v.toFixed(1))+'"':v<3?(+v.toFixed(1))+'"':Math.round(v)+'"';
 const pc=v=>v>0&&v<1?'<1%':Math.round(v)+'%',fmt=v=>isOd()?pc(v):inch(v);
 /* ---------- blend ---------- */
