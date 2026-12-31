@@ -1,0 +1,26 @@
+name: Update model data
+# 3:20 and 9:20, morning and night, Eastern Standard Time (an hour later on the clock in summer). GitHub can start late.
+on:
+  schedule: [{cron: "20 2,8,14,20 * * *"}]
+  workflow_dispatch:
+  push: {branches: [main]}
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: pages, cancel-in-progress: false}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q eccodes numpy scipy
+      - name: Get the newest model runs
+        run: timeout -k 30 45m python -u tools/collect.py || timeout -k 30 45m python -u tools/collect.py
+      # Fresh data goes straight to the website and is never saved in the repository, so it stays small.
+      - run: mkdir _site && cp *.html *.js *.json *.png *.woff2 *LICENSE.txt _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: d
+        uses: actions/deploy-pages@v4
