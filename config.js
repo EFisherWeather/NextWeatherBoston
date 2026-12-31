@@ -14,6 +14,8 @@ window.CONFIG={
   {upTo:72, name:'36 to 72 hours', w:{ECMWF:30,AIFS:30,GFS:20,REFS:20}},
   {upTo:168,name:'72 hours to 7 days', w:{AIFS:50,AIGFS:30,EPS:20}},            // single runs of the AIFS and AI-GFS
   {upTo:999,name:'7 to 14 days', w:{AIFSENS:60,AIGEFS:40}}],
+ /* Wind chances shown on the page, in mph. Pick any four for each. */
+ wind:{gust:[30,40,50,60],sustained:[15,20,30,40]},
  /* What each name reads. amount: the run used for forecast amounts ('EPS#0' is the ensemble's control, the main ECMWF run).
     odds: the ensemble used for chances and ranges. A second entry takes over where the first one ends or is missing. */
  sources:{
