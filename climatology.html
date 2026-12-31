@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New England Climatology | CBS Boston Weather Center</title>
+<style>
+/* Graphics font: the station's TT Norms Pro Medium when it is installed on the computer, otherwise Montserrat Medium.
+   Never add the TT Norms Pro files to this folder: they are licensed and this site is public. */
+@font-face{font-family:NextGraphics;src:local("TT Norms Pro Medium"),local("TTNormsPro-Medium"),local("TT Norms Pro Medium Caps"),local("TTNormsPro-MediumCaps"),local("TT Norms Medium"),local("TTNorms-Medium"),url(montserrat-latin-500-normal.woff2)}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:500;src:url(barlow-semi-condensed-latin-500-normal.woff2)}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:700;src:url(barlow-semi-condensed-latin-700-normal.woff2)}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:800;src:url(barlow-semi-condensed-latin-800-normal.woff2)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1c22);--ink:light-dark(#13202b,#e9f1f2);--sub:light-dark(#47606b,#a9c0c6);--line:light-dark(#c9d5d8,#2b454e);--soft:light-dark(#eaf1f2,#14303a);--field:#022063;--acc:#0348ce;--on:#fff}
+:root[data-look=storm]{--field:#0d0a0c;--acc:#b50b0b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 "Barlow Semi Condensed",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,2vw)}.scroll{overflow-x:auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;font-weight:800}h2{font-size:30px;line-height:1.1;margin:0 0 6px;font-weight:800}p{margin:0 0 12px;max-width:70ch}
+button,select,input{font:inherit;color:inherit}button,select,input[type=text]{min-height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:4px;padding:0 13px}button{cursor:pointer;font-weight:700}button:disabled{opacity:.45}
+button[aria-pressed=true],.go{background:var(--acc);border-color:var(--acc);color:var(--on)}:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}section{padding-block:36px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>header{background:var(--field);color:#fff;padding:22px 0 26px}.bar{background:#fff;color:#0d0a0c;padding:12px 0}.bar .w{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}.bar img{height:74px}.bar h1{flex:1 1 280px;font:500 clamp(22px,3vw,31px)/1.1 NextGraphics,sans-serif;text-transform:uppercase}nav{display:flex;gap:6px}nav a{color:var(--ink);font-weight:700;padding:9px 14px;border-bottom:4px solid transparent;color:#0d0a0c;text-decoration:none}nav a:hover{border-color:#c9d5d8}nav a[aria-current]{border-color:var(--acc)}header .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;align-items:baseline;margin-bottom:16px}#upd{color:#dfe6f5}
+header button,header select,header input[type=text]{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.45);color:#fff}header option{background:#fff;color:#0d0a0c}header button[aria-pressed=true],header .go{background:#fff;border-color:#fff;color:var(--field)}
+
+[hidden]{display:none!important}.lab{font-weight:700;margin-bottom:4px}.blk{margin-bottom:14px}header h2{font-size:34px;margin:0}header .blk:last-child{margin-bottom:0}
+.meta{color:var(--sub);margin-bottom:18px}.note{color:var(--sub);font-size:15px;max-width:none}.pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.sec-label{font-size:20px;font-weight:800;margin:0 0 8px}.month-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-bottom:18px}.month-btn{padding:0}
+.stat-grid,.streak-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:22px}.streak-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.stat-card,.streak-card{background:var(--soft);border-radius:4px;padding:11px 14px}.stat-label{font-size:15px;color:var(--sub)}.stat-val{font-size:26px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.chart-wrap{position:relative;margin-bottom:22px}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.table-wrap{overflow-x:auto;margin-bottom:18px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--sub);font-size:15px}th:first-child,td:first-child{text-align:left}td:first-child{font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px;font-size:16px}.legend span{display:flex;align-items:center;gap:6px}.leg-sw{width:12px;height:12px;border-radius:2px}
+.bar-track{background:var(--soft);border-radius:3px;height:10px;position:relative}.bar-fill{height:10px;border-radius:3px;position:absolute;left:0;top:0}
+.cal{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:36px;align-items:start}.mhead{display:flex;gap:8px;align-items:center;margin-bottom:10px}.mhead h2{flex:1;margin:0}.week,#rec-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.week{text-align:center;font-weight:700;color:var(--sub);margin-bottom:4px}
+.day{border-radius:4px;min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;font-size:15px;font-variant-numeric:tabular-nums}.day b{font-size:26px;font-weight:800}.day.today{outline:4px solid #ffb400;outline-offset:1px}
+#rec-stats{grid-template-columns:1fr 1fr}.dr{display:grid;grid-template-columns:52px 1fr 26px;gap:8px;align-items:center;font-variant-numeric:tabular-nums}.dr div{height:12px;background:var(--soft);border-radius:3px;overflow:hidden}.dr i{display:block;height:100%}.dr b{text-align:right}#scope{margin-bottom:12px}
+@media(max-width:900px){.cal{grid-template-columns:minmax(0,1fr)}}@media(max-width:700px){.month-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:minmax(0,1fr)}.streak-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.day{min-height:60px;font-size:13px}.day b{font-size:19px}.week,#rec-cal{gap:3px}}
+</style>
+<div class="bar"><div class="w"><img id="logo" src="logo-blue.png" alt="Next Weather"><h1>CBS Boston Weather Center</h1><nav aria-label="Pages"><a href="./">Model center</a><a href="ski.html">Ski areas</a><a href="climatology.html" aria-current="page">New England Climatology</a></nav></div></div>
+<header><div class="w"><div class="top"><h2>New England Climatology</h2><div class="row" id="look" role="group" aria-label="Look"><button data-v="everyday">Everyday look</button><button data-v="storm">Storm look</button></div></div>
+<div class="blk row" style="gap:12px 28px"><div><div class="lab">Show</div><div class="row" id="part" role="group" aria-label="Show"><button data-v="stats">Temperature statistics</button><button data-v="records">Daily records</button></div></div><div><div class="lab">Temperature</div><div class="row" id="hl" role="group" aria-label="Temperature"><button data-v="high">Highs</button><button data-v="low">Lows</button></div></div></div>
+<div class="blk"><div class="lab">City</div><div class="row" id="cities" role="group" aria-label="City"></div></div></div></header>
+<section id="stats"><div class="w"><div class="pick"><div class="row" id="views" role="group" aria-label="Statistic"><button data-v="thresholds">Threshold odds</button><button data-v="distribution">Distribution</button><button data-v="allmonths">All months</button><button data-v="decadal">Decadal shifts</button><button data-v="streaks">Streaks</button><button data-v="milestones">Milestone dates</button><button data-v="compare">Compare cities</button></div></div><p class="meta" id="subtitle"></p>
+<!-- THRESHOLDS -->
+<div id="view-thresholds">
+  <div class="sec-label">Select month</div>
+  <div class="month-grid" id="mb1"></div>
+  <div class="stat-grid" id="stat-cards"></div>
+  <div class="sec-label" id="thresh-label">Threshold probabilities</div>
+  <div class="legend" id="thresh-legend"></div>
+  <div class="chart-wrap" style="height:290px"><canvas id="thresh-chart" role="img" aria-label="Chance of each temperature threshold"></canvas></div>
+</div>
+
+<!-- DISTRIBUTION -->
+<div id="view-distribution" style="display:none">
+  <div class="sec-label">Select month</div>
+  <div class="month-grid" id="mb2"></div>
+  <div class="two-col">
+    <div>
+      <div class="sec-label">Daily temps in 5&deg; bins (% of days)</div>
+      <div class="chart-wrap" style="height:250px"><canvas id="dist-chart" role="img" aria-label="Histogram"></canvas></div>
+    </div>
+    <div>
+      <div class="sec-label">Share by 10&deg; range</div>
+      <div class="chart-wrap" style="height:210px"><canvas id="pie-chart" role="img" aria-label="Pie chart"></canvas></div>
+      <div id="pie-legend" class="legend" style="flex-direction:column;gap:4px;margin-top:5px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ALL MONTHS -->
+<div id="view-allmonths" style="display:none">
+  <div class="sec-label">Probability by month &mdash; select threshold</div>
+  <div id="thresh-select" class="pick"></div>
+  <div class="chart-wrap" style="height:290px"><canvas id="all-chart" role="img" aria-label="Monthly probability"></canvas></div>
+  <div class="sec-label" style="margin-top:.9rem">Monthly summary table</div>
+  <div class="table-wrap"><table id="all-table"></table></div>
+</div>
+
+<!-- DECADAL -->
+<div id="view-decadal" style="display:none">
+  <div class="sec-label">Mean daily temp by 30-year normal period</div>
+  <div class="legend" id="normals-legend"></div>
+  <div class="chart-wrap" style="height:290px"><canvas id="normals-chart" role="img" aria-label="Normal periods"></canvas></div>
+  <div class="sec-label" style="margin-top:.9rem">Annual mean &mdash; full record trend</div>
+  <div class="chart-wrap" style="height:230px"><canvas id="annual-chart" role="img" aria-label="Annual trend"></canvas></div>
+  <div class="sec-label" style="margin-top:.5rem">30-year normal mean temps by month (&deg;F)</div>
+  <div class="table-wrap"><table id="normals-table"></table></div>
+</div>
+
+<!-- STREAKS -->
+<div id="view-streaks" style="display:none">
+  <div class="sec-label">Select month</div>
+  <div class="month-grid" id="mb3"></div>
+  <div class="sec-label">Record consecutive streaks ending in this month (may span prior month)</div>
+  <div class="streak-grid" id="streak-cards"></div>
+  <p id="streak-note" class="note"></p>
+  <div class="sec-label">All-month comparison &mdash; select threshold</div>
+  <div id="streak-chart-select" class="pick"></div>
+  <div class="chart-wrap" style="height:270px"><canvas id="streak-chart" role="img" aria-label="Streak chart"></canvas></div>
+</div>
+
+<!-- MILESTONES -->
+<div id="view-milestones" style="display:none">
+  <!-- High milestone divs -->
+  <div id="high-milestones">
+    <div class="sec-label">First 70&deg;F day of the year</div><div id="first70-bars"></div>
+    <div class="sec-label" style="margin-top:1rem">Last 70&deg;F day of the year</div><div id="last70-bars"></div>
+    <div class="sec-label" style="margin-top:1rem">First 80&deg;F day of the year</div><div id="first80-bars"></div>
+    <div class="sec-label" style="margin-top:1rem">Last 80&deg;F day of the year</div><div id="last80-bars"></div>
+    <div class="sec-label" style="margin-top:1rem">First 90&deg;F day of the year</div><div id="first90-bars"></div>
+  </div>
+  <!-- Low milestone divs -->
+  <div id="low-milestones" style="display:none">
+    <div class="sec-label">First freeze of fall (low &lt; 32&deg;F)</div><div id="first-freeze-bars"></div>
+    <div class="sec-label" style="margin-top:1rem">Last freeze of spring (low &lt; 32&deg;F)</div><div id="last-freeze-bars"></div>
+    <div class="sec-label" style="margin-top:1rem">First sub-20&deg;F night</div><div id="first-sub20-bars"></div>
+    <div class="sec-label" style="margin-top:1rem">Last sub-20&deg;F night</div><div id="last-sub20-bars"></div>
+    <div class="sec-label" style="margin-top:1rem">First 70&deg;F+ night of summer</div><div id="first-70night-bars"></div>
+    <div class="sec-label" style="margin-top:1rem">Last 70&deg;F+ night of summer</div><div id="last-70night-bars"></div>
+  </div>
+  <div class="sec-label" style="margin-top:1rem">Key facts</div>
+  <div class="streak-grid" id="milestone-facts"></div>
+</div>
+
+<!-- COMPARE -->
+<div id="view-compare" style="display:none">
+  <div class="sec-label">Compare all cities &mdash; select metric</div>
+  <div class="pick" id="compare-controls"></div>
+  <div class="sec-label" id="compare-chart-label">Monthly comparison</div>
+  <div class="chart-wrap" style="height:310px"><canvas id="compare-chart" role="img" aria-label="City comparison chart"></canvas></div>
+  <div class="sec-label" style="margin-top:.9rem">Annual mean trend &mdash; all cities</div>
+  <div class="chart-wrap" style="height:260px"><canvas id="compare-annual-chart" role="img" aria-label="Annual trend all cities"></canvas></div>
+</div></section>
+<section id="records" hidden><div class="w"><p class="meta" id="rec-meta" role="status">Loading the records.</p><div id="rec-body"><div class="month-grid" id="mb4"></div>
+<div class="cal"><div><div class="mhead" id="step"><h2 id="rec-month"></h2><button data-v="-1" aria-label="Previous month">&#8592;</button><button data-v="1" aria-label="Next month">&#8594;</button></div>
+<div class="week" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div id="rec-cal"></div><p class="note" id="rec-week" style="margin-top:10px"></p></div>
+<div><div class="row" id="scope" role="group" aria-label="Totals for"><button data-v="month">This month</button><button data-v="all">All months</button></div><div class="stat-grid" id="rec-stats"></div><div class="sec-label">Records by decade</div><div id="rec-dec"></div></div></div></div></div></section>
+<section style="background:var(--soft)"><div class="w"><h2>Sources</h2><p>NOAA Regional Climate Centers' ACIS database. City records use the ThreadEx series, which joins each city's old and new weather stations into one long record. Blue Hill and Mount Washington are single stations. Daily records refresh with every site update. When a record has been tied, the year shown is the one ACIS returns. The statistics are fixed at April 7, 2026.</p></div></section>
+<script src="config.js?v=20261230d"></script><script src="chart.umd.js?v=4.4.1"></script><script src="climate-stats.js?v=20261230d"></script><script src="climate.js?v=20261230d"></script>
+</body></html>

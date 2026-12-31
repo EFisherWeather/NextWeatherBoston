@@ -43,3 +43,6 @@ TT Norms Pro is a licensed font and this site is public, so never add its files 
 
 ## Ski areas page
 `ski.html` draws the WPC 48-hour snow ranges for ski areas. `tools/ski.py` downloads them at each update, after the models. To add or drop a mountain or change a region, edit `ski-settings.json`: each place is state, latitude, longitude, and each view lists the mountains it shows.
+
+## New England Climatology page
+`climatology.html` shows temperature statistics and daily records. `climate-stats.js` holds the statistics, fixed at April 7, 2026. `tools/records.py` reloads the daily record highs and lows for ten cities from NOAA's ACIS database at each update and writes `climate-records.json`; a city that cannot be loaded keeps its last records. Check with `python tools/test_records.py`. Charts use Chart.js 4.4.1 (MIT license), kept in `chart.umd.js`.
