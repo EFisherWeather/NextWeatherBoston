@@ -24,7 +24,7 @@ window.CONFIG={
   AIGFS:{label:'AI-GFS',amount:['AIGFS','AIGEFS'],odds:['AIGEFS','AIGFS']},
   AIFSENS:{label:'AIFS ensemble',amount:['AIFSENS'],odds:['AIFSENS']},
   AIGEFS:{label:'AI-GFS ensemble',amount:['AIGEFS'],odds:['AIGEFS']},
-  REFS:{label:'REFS',amount:['REFS','RRFS'],odds:['REFS','RRFS']},
+  REFS:{label:'REFS',amount:['REFS','RRFS'],odds:['REFS']},
   HRRR:{label:'HRRR',amount:['HRRR'],odds:['HRRR']},
   NBM:{label:'NBM',amount:['NBM'],odds:['NBM']}},
  /* name, latitude, longitude, shown at first, and optionally [right, down]: pixels to nudge that town's label.
