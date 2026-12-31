@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as t:
     def get(s):
         if s=='BOSthr':raise OSError('down')
         return answer()
-    assert R.main(get,p)==9;j=json.loads(p.read_text());assert j['cities']['boston']=='OLD' and len(j['cities'])==10
+    assert R.main(get,p)==10;j=json.loads(p.read_text());assert j['cities']['boston']=='OLD' and len(j['cities'])==11
     before=p.read_text()
     def down(s):raise OSError('down')
     assert R.main(down,p)==0 and p.read_text()==before

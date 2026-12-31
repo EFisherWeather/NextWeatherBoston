@@ -199,3 +199,7 @@ if __name__=='__main__':
     try:
         import records;records.main()
     except BaseException as x:print('no records',repr(x)[:300],flush=True)
+    # the climatology statistics, recalculated from every day on record
+    try:
+        import stats;stats.main()
+    except BaseException as x:print('no statistics',repr(x)[:300],flush=True)
