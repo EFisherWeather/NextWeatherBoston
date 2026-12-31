@@ -1,2 +1,42 @@
-# NextWeatherBoston
-A hub for New England weather data
+# CBS Boston Weather Center
+
+Snow, rain and odds graphics for central and eastern Massachusetts, southern New Hampshire and Rhode Island, sized for TV (1920x1080), feed (1080x1350) and story (1080x1920), plus animations.
+
+## Put it online
+1. Make a new GitHub repository and upload everything here, including the hidden `.github` folder.
+2. In the repository: Settings > Pages > Source: **GitHub Actions**.
+3. Actions > Update model data > Run workflow. The link to the site shows when it finishes.
+
+After that it refreshes four times a day. If the ECMWF or the AIFS cannot be loaded, the old page stays up. Any other missing model is skipped and named on the page.
+The `data.json` in this folder is a made-up sample storm. The first good run replaces it on the website.
+
+## Change things
+Everything is in `config.js`: highlighted counties, towns, weights, time windows, logos and colors.
+
+## How the blend works
+| Hours out | Weights |
+|---|---|
+| Under 36 | ECMWF 30, REFS 30, AIFS 20, HRRR 10, NBM 10 |
+| 36 to 72 | ECMWF 30, AIFS 30, GFS 20, REFS 20 |
+| 72 to 168 (7 days) | AIFS 50, AI-GFS 30, EPS 20 (AIFS and AI-GFS single runs) |
+| 168 to 336 (14 days) | AIFS ensemble 60, AI-GFS ensemble 40 |
+
+- Amounts are blended in 6-hour pieces. Each piece uses the weights for its own hours, then the pieces are added.
+- Chances and ranges need whole-period totals, so they use the weights for the hour the period ends.
+- Amounts use the main run of the ECMWF, AIFS, GFS, AI-GFS, HRRR and NBM, and the member average of the REFS and EPS.
+- Chances use the matching ensemble (EPS, AIFS ENS, GEFS, AIGEFS, REFS). HRRR and NBM count as one run each.
+- REFS here is the main RRFS run plus its five members. They stop 60 hours after they start, so the main RRFS run carries the REFS share from there to hour 72.
+- The AI-GFS has no snow field. Its snow is worked out from its temperatures near the ground, at 925 mb and at 850 mb, at 10:1.
+- If a model is missing, the others in its window are rescaled to 100%.
+
+## Past day 7: chances only
+Any period that ends more than 7 days out shows chances, never amounts, on the maps, the town graphic and the town table.
+
+## Graphics font
+Graphics use TT Norms Pro Medium in capitals when it is installed on the computer making them, and Montserrat Medium otherwise.
+Use Chrome or Edge: Safari does not let web pages use fonts a person installed. The page says which font it is using.
+TT Norms Pro is a licensed font and this site is public, so never add its files here.
+
+## Tests
+`node tools/test_blend.mjs` and `python tools/test_collect.py`. Both run without a connection.
+`tools/make_sample.py` rebuilds the sample storm. `tools/make_basemap.py` rebuilds the map area.
