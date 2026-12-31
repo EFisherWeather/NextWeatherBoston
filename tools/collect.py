@@ -1,5 +1,5 @@
 """Builds data.json from the agencies' own public files. ECMWF open data: EPS (its control is the main ECMWF run), AIFS, AIFS ENS.
-NOAA: GFS, GEFS, AI-GFS, AIGEFS, REFS members, RRFS, HRRR, NBM. Snow and precipitation in 6-hour steps, out to 7 days (14 for the AIFS and AI-GFS ensembles).
+NOAA: GFS, GEFS, AI-GFS, AIGEFS, REFS members, RRFS, HRRR, NBM. Snow, precipitation and 2 m temperature in 6-hour steps, out to 7 days (14 for the AIFS and AI-GFS ensembles).
 Needs: pip install eccodes numpy scipy"""
 import json,sys,time,datetime as dt,urllib.request,urllib.error
 from concurrent.futures import ThreadPoolExecutor
@@ -10,6 +10,15 @@ STEPS=28;LONG=56                        # 6-hour steps kept: 7 days, and 14 days
 BOX=(-75.0,-67.5,40.5,44.0)             # west, east, south, north
 FINE=dict(lon0=-74.6,lat0=40.8,d=.05,nx=131,ny=59) # RRFS, REFS, HRRR and NBM are put on this grid
 IN=1/25.4
+PEAK={}                                 # what 6-hourly readings miss: the GFS's true highs and lows, filled in by gfs()
+def degrees(f,*a):
+    """temperatures are extra: if they are missing or odd, the snow and rain still go through"""
+    try:
+        t=(f(*a)-273.15)*1.8+32
+        if not np.isfinite(t).all() or t.min()<-90 or t.max()>135:raise RuntimeError('temperatures out of range')
+        return t
+    except Exception as x:print('  no temperatures',repr(x)[:200],flush=True)
+def at_hour(x,s):return x[0]=='TMP' and x[1]=='2 m above ground' and not x[5].startswith(('ens std','prob')) and '%' not in x[5] and x[2].split(' fcst')[0] in(f'{s} hour',f'{s/24:g} day')
 def raw(u,rng=None,tries=4):
     for k in range(tries):
         try:
@@ -54,15 +63,15 @@ def ecmwf(i,off,model,parts,steps=STEPS):
     need=[off+6*s for s in range(steps+1) if off+6*s]
     raw(url(need[-1],*parts[-1])+'.index',(0,9),2)                                    # is the run finished?
     idx=pool(lambda a:(a[0],url(*a),[json.loads(l) for l in raw(url(*a)+'.index').decode().splitlines() if l.strip()]),[(s,*p) for s in need for p in parts])
-    jobs=[(s,u,x) for s,u,I in idx for x in I if x['param'] in('tp','sf') and x['levtype']=='sfc']
+    jobs=[(s,u,x) for s,u,I in idx for x in I if x['param'] in('tp','sf','2t') and x['levtype']=='sfc']
     def one(a):
         s,u,x=a
         for g in messages(raw(u+'.grib2',(x['_offset'],x['_offset']+x['_length']-1))):return x['param'],s,int(x.get('number') or 0),crop(g)
     got={};grid=None
     for p,s,m,(grid,v) in pool(one,jobs,32):got.setdefault(p,{}).setdefault(s,{})[m]=v
-    mem=sorted(set.intersection(*(set(q) for p in got.values() for q in p.values())))
+    wet=[got['sf'],got['tp']];mem=sorted(set.intersection(*(set(q) for p in wet for q in p.values())))
     cum={p:{s:np.stack([q[m] for m in mem]) for s,q in got[p].items()} for p in('sf','tp')}
-    a=np.stack([blocks(cum['sf'],off,steps)*10,blocks(cum['tp'],off,steps)]);return grid,a
+    a=np.stack([blocks(cum['sf'],off,steps)*10,blocks(cum['tp'],off,steps)]);return grid,a,degrees(lambda:np.stack([[got['2t'][off+6*(s+1)][m] for s in range(steps)] for m in mem]))
 def aifs1(i,off):return ecmwf(i,off,'aifs-single',[('oper','fc')])
 def aifs(i,off):return ecmwf(i,off,'aifs-ens',[('enfo','cf'),('enfo','pf')],LONG)
 def ens(i,off):return ecmwf(i,off,'ifs',[('oper','fc'),('enfo','ef')])
@@ -70,21 +79,32 @@ def ens(i,off):return ecmwf(i,off,'ifs',[('oper','fc'),('enfo','ef')])
 def index(u):
     L=[x.split(':') for x in raw(u+'.idx').decode().splitlines() if x];return [(x[3],x[4],x[5],int(x[1]),int(L[k+1][1])-1 if k+1<len(L) else int(x[1])+9000000,''.join(x[6:]).strip()) for k,x in enumerate(L)]
 def snowy(u,s):
-    """6-hour water, and the share of the time it falls as snow"""
+    """6-hour water, the share of the time it falls as snow, and the temperature"""
     I=index(u);r=[]
     for v,w in(('APCP',f'{s-6}-{s} hour acc'),('CSNOW',f'{s-6}-{s} hour ave')):
         for g in messages(raw(u,next(x for x in I if x[0]==v and x[1]=='surface' and x[2].startswith(w))[3:5])):r.append(crop(g));break
-    return r[0][0],r[0][1]*IN,r[1][1]
+    try:
+        for g in messages(raw(u,next(x for x in I if at_hour(x,s))[3:5])):t=crop(g)[1];break
+    except StopIteration:t=np.nan*r[0][1]
+    return r[0][0],r[0][1]*IN,r[1][1],t
 def gefs(i,off):
     mem=['gec00']+[f'gep{m:02d}' for m in range(1,31)];url=lambda m,s:f'https://noaa-gefs-pds.s3.amazonaws.com/gefs.{i:%Y%m%d}/{i:%H}/atmos/pgrb2sp25/{m}.t{i:%H}z.pgrb2s.0p25.f{s:03d}'
     pool(lambda m:raw(url(m,off+6*STEPS)+'.idx',(0,9),2),mem)
     return physics(lambda a:snowy(url(*a),a[1]),mem,off)
 def gfs(i,off):
     url=lambda s:f'https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{i:%Y%m%d}/{i:%H}/atmos/gfs.t{i:%H}z.pgrb2.0p25.f{s:03d}';raw(url(off+6*STEPS)+'.idx',(0,9),2)
-    return physics(lambda a:snowy(url(a[1]),a[1]),[0],off)
+    out=physics(lambda a:snowy(url(a[1]),a[1]),[0],off)
+    def peak(s):
+        u=url(s);I=index(u);r=[]
+        for v,w in(('TMAX','max'),('TMIN','min')):
+            for g in messages(raw(u,next(x for x in I if x[0]==v and x[1]=='2 m above ground' and x[2].startswith(f'{s-6}-{s} hour {w}'))[3:5])):r.append(crop(g)[1]);break
+        return r
+    try:PEAK.update(grid=out[0],t=out[2][0],x=(np.array(pool(peak,[off+6*(s+1) for s in range(STEPS)],12)).transpose(1,0,2)-273.15)*1.8+32)
+    except Exception as x:print('  no GFS highs and lows',repr(x)[:200],flush=True)
+    return out
 def physics(one,mem,off):
     R=pool(one,[(m,off+6*(s+1)) for m in mem for s in range(STEPS)],32);P=np.array([x[1] for x in R]).reshape(len(mem),STEPS,-1);S=np.array([x[2] for x in R]).reshape(len(mem),STEPS,-1)
-    return R[0][0],np.stack([P*np.clip(S,0,1)*10,P])
+    return R[0][0],np.stack([P*np.clip(S,0,1)*10,P]),degrees(lambda:np.array([x[3] for x in R]).reshape(len(mem),STEPS,-1))
 # AI-GFS and AIGEFS have no snow field. Water counts as snow when the warmest of 850 mb, 925 mb and near-ground air is near or below freezing.
 def snowshare(t2,t925,t850):return 1/(1+np.exp(np.clip(2.2*(np.maximum(np.maximum(t850,t925),t2-1.5)-273.15-.5),-50,50)))
 def ai(url,mem,off,threads,steps=STEPS):
@@ -102,7 +122,7 @@ def ai(url,mem,off,threads,steps=STEPS):
     R=pool(one,[(m,s) for m in mem for s in need],threads);n=len(need);grid=R[0]['925 mb'][0];P=[];S=[]
     for k in range(len(mem)):
         q=R[k*n:(k+1)*n];f=[snowshare(x['2 m above ground'][1],x['925 mb'][1],x['850 mb'][1]) for x in q];w=np.stack([x['surface'][1] for x in q[1:]])*IN;P.append(w);S.append(w*10*np.stack([(f[j]+f[j+1])/2 for j in range(n-1)]))
-    return grid,np.stack([np.stack(S),np.stack(P)])
+    return grid,np.stack([np.stack(S),np.stack(P)]),degrees(lambda:np.stack([[x['2 m above ground'][1] for x in R[k*n+1:(k+1)*n]] for k in range(len(mem))]))
 def aigfs(i,off):
     D=f'aigfs.{i:%Y%m%d}/{i:%H}/model/atmos/grib2/aigfs.t{i:%H}z';err=None
     # NOAA's own server is hours ahead of the archive but limits how fast it can be read, so two at a time there
@@ -127,13 +147,14 @@ def lambert(url,mem,off,steps,threads=12):
     need=[off+6*s for s in range(steps+1) if off+6*s];pool(lambda m:raw(url(m,need[-1])+'.idx',(0,9),2),mem)
     def one(a):
         m,s=a;u=url(m,s);I=index(u);win=[f'0-{s} hour acc']+([f'0-{s//24} day acc'] if s%24==0 else [])
-        return m,s,[raw(u,next(x for x in I if x[0]==v and x[1]=='surface' and any(x[2].startswith(w) for w in win))[3:5]) for v in('ASNOW','APCP')]
-    got={}
-    for m,s,r in pool(one,[(m,s) for m in mem for s in need],threads):
+        return m,s,[raw(u,next(x for x in I if x[0]==v and x[1]=='surface' and any(x[2].startswith(w) for w in win))[3:5]) for v in('ASNOW','APCP')],next((raw(u,x[3:5]) for x in I if at_hour(x,s)),None)
+    got={};T={}
+    for m,s,r,t in pool(one,[(m,s) for m in mem for s in need],threads):
+        for g in messages(t or b''):T[m,s]=fine(g);break
         for v,b in zip('sp',r):
             for g in messages(b):got.setdefault(v,{}).setdefault(s,{})[m]=fine(g);break
     c=lambda v:blocks({s:np.stack([q[m] for m in mem]) for s,q in got[v].items()},off,steps)
-    return dict(FINE),np.stack([c('s'),c('p')])
+    return dict(FINE),np.stack([c('s'),c('p')]),degrees(lambda:np.stack([[T[m,off+6*(s+1)] for s in range(steps)] for m in mem]))
 RB='https://noaa-rrfs-ops-pds.s3.amazonaws.com'
 def rrfs_url(i):return lambda m,s:f'{RB}/rrfs.{i:%Y%m%d}/{i:%H}/rrfs.t{i:%H}z.2dfld.3km.f{s:03d}.conus.grib2' if m==0 else f'{RB}/rrfsens.{i:%Y%m%d}/{i:%H}/m{m:03d}/rrfs.t{i:%H}z.m{m:03d}.2dfldnomads.3km.f{s:03d}.conus.grib2'
 def refs(i,off):return lambert(rrfs_url(i),range(6),off,(60-off)//6)                # the main run and five members, to 60 hours
@@ -145,8 +166,13 @@ def nbm(i,off):
         u=url(s);I=index(u);r=[]
         for v in('ASNOW','APCP'):
             for g in messages(raw(u,next(x for x in I if x[0]==v and x[1]=='surface' and x[2]==f'{s-6}-{s} hour acc fcst' and not x[5])[3:5])):r.append(fine(g)*IN);break
-        return r
-    R=pool(one,need,12);return dict(FINE),np.array(R).transpose(1,0,2)[:,None]
+        t=None
+        for x in I:
+            if at_hour(x,s):
+                for g in messages(raw(u,x[3:5])):t=fine(g);break
+                break
+        return r,t
+    R=pool(one,need,12);return dict(FINE),np.array([x[0] for x in R]).transpose(1,0,2)[:,None],degrees(lambda:np.stack([x[1] for x in R])[None])
 # ---------- run ----------
 def main(now=None,out='data.json'):
     now=now or dt.datetime.now(UTC);t0=now.replace(hour=now.hour//6*6,minute=0,second=0,microsecond=0);M=[];miss=[]
@@ -155,12 +181,17 @@ def main(now=None,out='data.json'):
         t=time.time()
         for i in runs(t0,hours,back):
             try:
-                g,a=f(i,int((t0-i)/H))
+                g,a,tm=f(i,int((t0-i)/H))
                 if not np.isfinite(a).all() or a.max()>150 or a[1].max()>25:raise RuntimeError('numbers out of range')
-                M.append((name,f'{i:%HZ %b} {i.day}',g,a));print(name,f'{i:%HZ %b %d}',a.shape,round(time.time()-t),'s',flush=True);break
+                M.append((name,f'{i:%HZ %b} {i.day}',g,a,tm));print(name,f'{i:%HZ %b %d}',a.shape,'temperatures' if tm is not None else 'NO TEMPERATURES',round(time.time()-t),'s',flush=True);break
             except Exception as x:print('  skipped',name,f'{i:%HZ %b %d}',repr(x)[:200],flush=True)
         else:miss.append(name)
     have={m[0] for m in M}
     if 'EPS' not in have or not have&{'AIFS','AIFSENS'}:sys.exit('ECMWF or AIFS did not load: keeping the old page up')
-    write(out,t0,now,M,miss);print('missing',miss)
-if __name__=='__main__':main()
+    write(out,t0,now,[m[:4] for m in M],miss,temps=[(m[0],m[1],m[2],m[4]) for m in M if m[4] is not None],peak=PEAK);print('missing',miss)
+if __name__=='__main__':
+    main()
+    # the ski page is separate: if WPC's files are missing or odd, the model page still goes out
+    try:
+        import ski;ski.main()
+    except BaseException as x:print('no ski data',repr(x)[:300],flush=True)
