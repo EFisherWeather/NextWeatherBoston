@@ -40,3 +40,6 @@ TT Norms Pro is a licensed font and this site is public, so never add its files 
 ## Tests
 `node tools/test_blend.mjs` and `python tools/test_collect.py`. Both run without a connection.
 `tools/make_sample.py` rebuilds the sample storm. `tools/make_basemap.py` rebuilds the map area.
+
+## Ski areas page
+`ski.html` draws the WPC 48-hour snow ranges for ski areas. `tools/ski.py` downloads them at each update, after the models. To add or drop a mountain or change a region, edit `ski-settings.json`: each place is state, latitude, longitude, and each view lists the mountains it shows.
