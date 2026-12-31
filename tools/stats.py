@@ -13,11 +13,16 @@ PERIODS=[(1901,1930),(1931,1960),(1961,1990),(1991,2020)]
 MON='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 day=lambda d:f'{MON[d.month-1]} {d.day}'
 
-def reference():return json.loads(re.search(r'const CLIMATE=(.*);\s*$',REF.read_text(encoding='utf8'),re.S).group(1))
+def reference():
+    r=json.loads(re.search(r'const CLIMATE=(.*);\s*$',REF.read_text(encoding='utf8'),re.S).group(1))
+    if 'mt_washington' in r:r['mt_washington']['sid']='USW00014755'                 # the summit, KMWN. The original file had an ID that ACIS does not know
+    return r
 def ask(sid,start):
     q={'sid':sid,'sdate':f'{start}-01-01','edate':f'{dt.date.today()}','elems':[{'name':'maxt'},{'name':'mint'}],'meta':['name']}
     r=urllib.request.Request(URL,json.dumps(q).encode(),{'Content-Type':'application/json','User-Agent':'NextWeatherBoston'})
-    with urllib.request.urlopen(r,timeout=180) as f:return json.load(f)['data']
+    with urllib.request.urlopen(r,timeout=180) as f:j=json.load(f)
+    if 'data' not in j:raise RuntimeError(f"{sid}: {j.get('error','no data')}")
+    return j['data']
 
 class Series:
     """One value a day with no holes in the calendar; BIG marks a missing day."""

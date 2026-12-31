@@ -175,7 +175,7 @@ def nbm(i,off):
     R=pool(one,need,12);return dict(FINE),np.array([x[0] for x in R]).transpose(1,0,2)[:,None],degrees(lambda:np.stack([x[1] for x in R])[None])
 # ---------- run ----------
 def main(now=None,out='data.json'):
-    now=now or dt.datetime.now(UTC);t0=now.replace(hour=now.hour//6*6,minute=0,second=0,microsecond=0);M=[];miss=[]
+    now=now or dt.datetime.now(UTC);t0=now.replace(hour=now.hour//6*6,minute=0,second=0,microsecond=0);M=[];miss=[];used={}
     A=(0,6,12,18)                                                                   # name, reader, run times, oldest run to accept (hours)
     for name,f,hours,back in(('EPS',ens,(0,12),24),('AIFS',aifs1,A,24),('AIFSENS',aifs,A,24),('GFS',gfs,A,18),('GEFS',gefs,A,24),('AIGFS',aigfs,A,30),('AIGEFS',aigefs,A,48),('REFS',refs,A,18),('RRFS',rrfs,A,18),('HRRR',hrrr,A,12),('NBM',nbm,A,18)):
         t=time.time()
@@ -183,14 +183,18 @@ def main(now=None,out='data.json'):
             try:
                 g,a,tm=f(i,int((t0-i)/H))
                 if not np.isfinite(a).all() or a.max()>150 or a[1].max()>25:raise RuntimeError('numbers out of range')
-                M.append((name,f'{i:%HZ %b} {i.day}',g,a,tm));print(name,f'{i:%HZ %b %d}',a.shape,'temperatures' if tm is not None else 'NO TEMPERATURES',round(time.time()-t),'s',flush=True);break
+                M.append((name,f'{i:%HZ %b} {i.day}',g,a,tm));used[name]=i;print(name,f'{i:%HZ %b %d}',a.shape,'temperatures' if tm is not None else 'NO TEMPERATURES',round(time.time()-t),'s',flush=True);break
             except Exception as x:print('  skipped',name,f'{i:%HZ %b %d}',repr(x)[:200],flush=True)
         else:miss.append(name)
     have={m[0] for m in M}
     if 'EPS' not in have or not have&{'AIFS','AIFSENS'}:sys.exit('ECMWF or AIFS did not load: keeping the old page up')
-    write(out,t0,now,[m[:4] for m in M],miss,temps=[(m[0],m[1],m[2],m[4]) for m in M if m[4] is not None],peak=PEAK);print('missing',miss)
+    write(out,t0,now,[m[:4] for m in M],miss,temps=[(m[0],m[1],m[2],m[4]) for m in M if m[4] is not None],peak=PEAK);print('missing',miss);return t0,now,used
 if __name__=='__main__':
-    main()
+    got=main()
+    # wind has its own file, so a missing gust field cannot hold up the snow and rain
+    try:
+        import wind;wind.main(*got)
+    except BaseException as x:print('no wind',repr(x)[:300],flush=True)
     # the ski page is separate: if WPC's files are missing or odd, the model page still goes out
     try:
         import ski;ski.main()

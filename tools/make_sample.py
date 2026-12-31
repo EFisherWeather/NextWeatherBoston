@@ -18,4 +18,22 @@ C=dict(lon0=-75.0,lat0=40.5,d=.25,nx=30,ny=15);F=dict(lon0=-74.6,lat0=40.8,d=.05
 for nm,n,g,st,b,sd in(('EPS',51,C,28,1.05,.3),('AIFS',1,C,28,.98,.01),('AIFSENS',51,C,56,.95,.22),('GFS',1,C,28,.9,.01),('GEFS',31,C,28,.85,.35),('AIGFS',1,C,28,.9,.01),('AIGEFS',31,C,56,.92,.25),
   ('REFS',6,F,9,1.15,.2),('RRFS',1,F,13,1.15,.01),('HRRR',1,F,7,1.2,.01),('NBM',1,F,28,1.,.01)):
     M.append((nm,'sample run',g,run(n,g,st,b,sd)))
-write('data.json',t0,t0+dt.timedelta(minutes=30),M,[],sample=True)
+def warm(n,g,steps,seed):
+    lo=g['lon0']+np.arange(g['nx'])*g['d'];la=g['lat0']+np.arange(g['ny'])*g['d'];X,Y=np.meshgrid(lo,la);O=np.zeros((n,steps,g['ny'],g['nx']));r=np.random.default_rng(seed)
+    base=34-3.4*(Y-42.1)+3*(X+71.6)-5*np.exp(-((X+71.95)/.3)**2-((Y-42.4)/.6)**2)
+    for e in range(n):
+        ph=r.normal(0,.5) if n>1 else 0;w=0
+        for s in range(steps):
+            w+=r.normal(0,.55) if n>1 else 0;h=(6*(s+1)-5)%24;O[e,s]=base+6*np.cos((h-14.5)/24*2*np.pi)+8*np.sin((s-6+ph)/6.5)+w
+    return O.reshape(n,steps,-1)
+T=[(nm,run_,g,warm(a.shape[1],g,a.shape[2],k)) for k,(nm,run_,g,a) in enumerate(M)]
+write('data.json',t0,t0+dt.timedelta(minutes=30),M,[],sample=True,temps=T)
+# wind for the same made-up storm. wind.json is for testing only: do not upload it
+def blow(n,g,steps,seed):
+    lo=g['lon0']+np.arange(g['nx'])*g['d'];la=g['lat0']+np.arange(g['ny'])*g['d'];X,Y=np.meshgrid(lo,la);r=np.random.default_rng(seed+50);W=np.zeros((n,steps,g['ny'],g['nx']))
+    for e in range(n):
+        q=r.normal(1,.16) if n>1 else 1;p=r.normal(0,.5) if n>1 else 0;late=max(0,r.normal(.5,.5))
+        for s in range(steps):W[e,s]=8+(15*np.exp(-((s-3.4-p)/1.7)**2)*q+7*np.exp(-((s-17-p)/2)**2)*q+12*np.exp(-((s-40-4*p)/2.5)**2)*late)*(1+.42*(X+71.6)-.10*(Y-42))+r.normal(0,.8)
+    W=W.reshape(n,steps,-1).clip(1);return np.stack([W*(1.62+.1*np.sin(np.arange(W.shape[2]))),W])
+import wind
+wind.save('wind.json',t0,t0+dt.timedelta(minutes=30),[(nm,run_,g,blow(a.shape[1],g,a.shape[2],k),nm.startswith('AI')) for k,(nm,run_,g,a) in enumerate(M)],sample=True)

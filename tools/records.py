@@ -6,7 +6,7 @@ A city that cannot be loaded keeps the records it already had in the file."""
 import datetime as dt,json,pathlib,sys,urllib.request
 HERE=pathlib.Path(__file__).resolve().parent.parent;OUT=HERE/'climate-records.json'
 URL='https://data.rcc-acis.org/StnData'
-CITIES={'boston':'BOSthr','blue_hill':'USC00190736','worcester':'ORHthr','providence':'PVDthr','hartford':'BDLthr','manchester':'MHTthr','concord':'CONthr','burlington':'BTVthr','portland':'PWMthr','caribou':'CARthr','mt_washington':'USC00274806'}
+CITIES={'boston':'BOSthr','blue_hill':'USC00190736','worcester':'ORHthr','providence':'PVDthr','hartford':'BDLthr','manchester':'MHTthr','concord':'CONthr','burlington':'BTVthr','portland':'PWMthr','caribou':'CARthr','mt_washington':'USW00014755'}
 DAYS=[(m,d) for m,n in enumerate((31,29,31,30,31,30,31,31,30,31,30,31),1) for d in range(1,n+1)]
 
 def ask(sid):
