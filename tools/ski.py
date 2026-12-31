@@ -176,7 +176,8 @@ def shading(mid):
 def write(path, sets, places, now, sample_data=False):
     out, buf = [], []
     for s in sets:
-        lo, mid, hi = (crop(m) for m in ordered(s))
+        # New England only: Western mountains can really top 150 inches
+        lo, mid, hi = ordered({p: crop(s[p]) for p in (10, 50, 90)})
         rows = sample(places, lo, mid, hi, crop(s["nws"]) if "nws" in s else None)
         if not rows:
             raise RuntimeError("no mountains found")
