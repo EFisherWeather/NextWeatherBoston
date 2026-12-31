@@ -1,8 +1,9 @@
 /* New England Climatology page. The statistics views come from the New England Temperature Dashboard, the calendar from New England Record Temperatures. */
 const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const CITIES=CLIMATE;
-const CITY_ORDER=["boston","providence","hartford","burlington","portland","worcester","concord","blue_hill","caribou","mt_washington"];
-const CITY_COLORS={"boston":"#1f6feb","providence":"#E24B4A","hartford":"#17a2b8","burlington":"#9B59B6","portland":"#EF9F27","worcester":"#a0592a","concord":"#e86fa6","blue_hill":"#7fb2e8","caribou":"#b3475f","mt_washington":"#7a8790"};
+let CITIES=CLIMATE;
+const O_=["boston","blue_hill","worcester","providence","hartford","manchester","concord","mt_washington","burlington","portland","caribou"];
+const CITY_ORDER=["boston","providence","hartford","burlington","portland","worcester","concord","blue_hill","caribou","mt_washington","manchester"].sort((a,b)=>O_.indexOf(a)-O_.indexOf(b));
+const CITY_COLORS={"boston":"#1f6feb","providence":"#E24B4A","hartford":"#17a2b8","burlington":"#9B59B6","portland":"#EF9F27","worcester":"#a0592a","concord":"#e86fa6","blue_hill":"#7fb2e8","caribou":"#b3475f","mt_washington":"#7a8790","manchester":"#c9a227"};
 
 // High thresholds: [label, value, dir]
 const HIGH_THRESH_ABOVE=[[0,10],[10,10],[20,20],[32,32],[40,40],[50,50],[60,60],[70,70],[80,80],[90,90],[100,100]];
@@ -78,7 +79,7 @@ function buildThresh(){
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
       tooltip:{callbacks:{label:ctx=>" "+ctx.parsed.y.toFixed(1)+"% of days"}}},
       scales:{x:{ticks:{autoSkip:false,color:tc(),font:{size:14}},grid:{display:false}},
-              y:{min:0,max:100,ticks:{callback:v=>v+"%",color:tc(),font:{size:14}},grid:{color:gc()}}}}});
+              y:{min:0,max:100,ticks:{callback:v=>+v.toFixed(1)+"%",color:tc(),font:{size:14}},grid:{color:gc()}}}}});
 }
 
 // ── Dist chart ─────────────────────────────────────────────────────────────
@@ -95,7 +96,7 @@ function buildDist(){
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
       tooltip:{callbacks:{label:ctx=>" "+ctx.parsed.y.toFixed(1)+"% of days"}}},
       scales:{x:{ticks:{autoSkip:true,maxRotation:45,color:tc(),font:{size:14}},grid:{display:false}},
-              y:{min:0,ticks:{callback:v=>v+"%",color:tc(),font:{size:14}},grid:{color:gc()}}}}});
+              y:{min:0,ticks:{callback:v=>+v.toFixed(1)+"%",color:tc(),font:{size:14}},grid:{color:gc()}}}}});
 }
 function buildPie(){
   dc("pie");const d=mdata();
@@ -126,7 +127,7 @@ function buildAllChart(){
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
       tooltip:{callbacks:{label:ctx=>" "+ctx.parsed.y.toFixed(1)+"% of days"}}},
       scales:{x:{ticks:{color:tc(),font:{size:14}},grid:{display:false}},
-              y:{min:0,max:100,ticks:{callback:v=>v+"%",color:tc(),font:{size:14}},grid:{color:gc()}}}}});
+              y:{min:0,max:100,ticks:{callback:v=>+v.toFixed(1)+"%",color:tc(),font:{size:14}},grid:{color:gc()}}}}});
 }
 function buildThreshSelect(){
   const c=document.getElementById("thresh-select");c.innerHTML="";
@@ -170,7 +171,7 @@ function buildNormalsChart(){
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
       tooltip:{callbacks:{label:ctx=>" "+ctx.dataset.label+": "+ctx.parsed.y.toFixed(1)+"°F"}}},
       scales:{x:{ticks:{color:tc(),font:{size:14}},grid:{display:false}},
-              y:{ticks:{callback:v=>v+"°F",color:tc(),font:{size:14}},grid:{color:gc()}}}}});
+              y:{ticks:{callback:v=>+v.toFixed(1)+"°F",color:tc(),font:{size:14}},grid:{color:gc()}}}}});
   document.getElementById("normals-legend").innerHTML=ps.map((p,i)=>
     `<span><span class="leg-sw" style="background:${NORM_COLORS[i+N0]}"></span>${p}${i===ps.length-1?" (most recent)":""}</span>`).join("");
 }
@@ -187,7 +188,7 @@ function buildAnnualChart(){
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
       tooltip:{callbacks:{label:ctx=>" "+ctx.dataset.label+": "+ctx.parsed.y.toFixed(2)+"°F"}}},
       scales:{x:{ticks:{maxTicksLimit:10,color:tc(),font:{size:14}},grid:{display:false}},
-              y:{ticks:{callback:v=>v+"°F",color:tc(),font:{size:14}},grid:{color:gc()}}}}});
+              y:{ticks:{callback:v=>+v.toFixed(1)+"°F",color:tc(),font:{size:14}},grid:{color:gc()}}}}});
 }
 function buildNormalsTable(){
   const tbl=document.getElementById("normals-table");
@@ -345,7 +346,7 @@ function buildCompareChart(){
   dc("compare");
   const metric=COMPARE_METRICS.find(m=>m.id===selCompareMetric);
   document.getElementById("compare-chart-label").textContent=metric.label+" by month — all cities";
-  const ds=CITY_ORDER.map(city=>({
+  const ds=CITY_ORDER.filter(k=>CITIES[k]).map(city=>({
     label:CITIES[city].label,
     data:metric.fn(CITIES[city]),
     borderColor:CITY_COLORS[city],
@@ -358,13 +359,13 @@ function buildCompareChart(){
       plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:14,color:tc(),font:{size:14}}},
         tooltip:{callbacks:{label:ctx=>" "+ctx.dataset.label+": "+ctx.parsed.y.toFixed(1)+(metric.id.includes("prob")||metric.id==="high_90"||metric.id==="high_70"||metric.id==="low_freeze"||metric.id==="low_sub20"||metric.id==="low_70night"?"%":"°F")}}},
       scales:{x:{ticks:{color:tc(),font:{size:14}},grid:{display:false}},
-              y:{ticks:{callback:v=>v+(metric.id.startsWith("mean")?"°F":"%"),color:tc(),font:{size:14}},grid:{color:gc()}}}}});
+              y:{ticks:{callback:v=>+v.toFixed(1)+(metric.id.startsWith("mean")?"°F":"%"),color:tc(),font:{size:14}},grid:{color:gc()}}}}});
 }
 function buildCompareAnnualChart(){
   dc("compare-annual");
   const metric=COMPARE_METRICS.find(m=>m.id===selCompareMetric);
   const isHigh=metric.hl==="high";
-  const ds=CITY_ORDER.map(city=>{
+  const ds=CITY_ORDER.filter(k=>CITIES[k]).map(city=>{
     const adata=isHigh?CITIES[city].high_annual:CITIES[city].low_annual;
     const yrs=Object.keys(adata).map(Number),vals=Object.values(adata);
     const sm=vals.map((v,i)=>{const sl=vals.slice(Math.max(0,i-4),i+5);return Math.round(sl.reduce((a,b)=>a+b,0)/sl.length*10)/10;});
@@ -377,27 +378,30 @@ function buildCompareAnnualChart(){
       plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:14,color:tc(),font:{size:14}}},
         tooltip:{callbacks:{label:ctx=>" "+ctx.dataset.label+": "+ctx.parsed.y.toFixed(1)+"°F"}}},
       scales:{x:{type:"linear",ticks:{maxTicksLimit:10,callback:v=>v,color:tc(),font:{size:14}},grid:{display:false}},
-              y:{ticks:{callback:v=>v+"°F",color:tc(),font:{size:14}},grid:{color:gc()}}}}});
+              y:{ticks:{callback:v=>+v.toFixed(1)+"°F",color:tc(),font:{size:14}},grid:{color:gc()}}}}});
 }
 
 // ── Daily records ───────────────────────────────────────────────────────────
-const RCITIES={boston:"Boston, MA",blue_hill:"Blue Hill Obs., MA",worcester:"Worcester, MA",providence:"Providence, RI",hartford:"Hartford, CT",manchester:"Manchester, NH",concord:"Concord, NH",burlington:"Burlington, VT",portland:"Portland, ME",caribou:"Caribou, ME"};
+const RCITIES={boston:"Boston, MA",blue_hill:"Blue Hill Obs., MA",worcester:"Worcester, MA",providence:"Providence, RI",hartford:"Hartford, CT",manchester:"Manchester, NH",concord:"Concord, NH",mt_washington:"Mt. Washington, NH",burlington:"Burlington, VT",portland:"Portland, ME",caribou:"Caribou, ME"};
 const FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const MLEN=[31,29,31,30,31,30,31,31,30,31,30,31],MOFF=MLEN.map((_,i)=>MLEN.slice(0,i).reduce((a,b)=>a+b,0));
 const DECADES={high:["#2166ac","#2b7cbf","#3592cc","#4faad6","#6bbfdf","#96cfe8","#b8dff0","#d4edf8","#fddbc7","#f9b99a","#f4926a","#e96b46","#d84627","#c62b13","#a51507","#7d0404"],low:["#543005","#7a4511","#a05e20","#bf7c2a","#d4993a","#e0b55a","#eacf8a","#f2e4bb","#d8eaf5","#aacfe8","#74b0d8","#4090c4","#2070ae","#0d5490","#083d72","#042855"]};
-let RECORDS=null,scope="month",part="stats";
+let RECORDS=null,recFail=false,scope="month",part="stats";
 const el=id=>document.getElementById(id),dec=y=>Math.floor(y/10)*10,dcol=y=>DECADES[selHL][Math.max(0,Math.min(15,(dec(y)-1870)/10))];
 const inkOn=h=>{const n=i=>parseInt(h.slice(i,i+2),16);return(n(1)*299+n(3)*587+n(5)*114)/1000>128?"#111":"#fff"};
 const longDate=s=>{const[y,m,d]=s.split("-").map(Number);return`${FULL[m-1]} ${d}, ${y}`};
 const rows=m=>RECORDS.cities[selCity][selHL].slice(MOFF[m],MOFF[m]+MLEN[m]).map(([t,y],i)=>({t,y,m,d:i+1}));
 function buildRecords(){
   const c=RECORDS&&RECORDS.cities[selCity],m=selMonth-1;el("rec-body").hidden=!c;
-  el("rec-meta").textContent=c?`${RCITIES[selCity]}: records since ${longDate(c.start)}, through ${longDate(c.through)}.`+(selCity==="blue_hill"?" The observatory's reading day ends in the morning, so many of its highs since the 1960s are filed on the day after they happened.":""):RECORDS?`The records for ${RCITIES[selCity]} have not been loaded from NOAA yet. They are fetched at the next site update.`:"The daily records did not load. Refresh the page to try again.";
+  el("rec-meta").textContent=c?`${RCITIES[selCity]}: records since ${longDate(c.start)}, through ${longDate(c.through)}.`+(selCity==="blue_hill"?" The observatory's reading day ends in the morning, so many of its highs since the 1960s are filed on the day after they happened.":""):RECORDS?`The records for ${RCITIES[selCity]} have not been loaded from NOAA yet. They are fetched at the next site update.`:recFail?"The daily records did not load. Refresh the page to try again.":"Loading the records.";
   if(!c)return;
   el("rec-month").textContent=FULL[m];document.querySelectorAll("#mb4 button").forEach((b,i)=>b.setAttribute("aria-pressed",i===m));
   const now=new Date(),Y=now.getFullYear(),R=rows(m);
   el("rec-cal").innerHTML="<i></i>".repeat(new Date(Y,m,1).getDay())+R.map(r=>{const k=dcol(r.y),today=now.getMonth()===m&&now.getDate()===r.d;
     return`<div class="day${today?" today":""}" style="background:${k};color:${inkOn(k)}"><span>${r.d}</span><b>${r.t}°</b><span>${r.y}</span></div>`}).join("");
+  // records set or tied in the month before the last day on file
+  const end=new Date(c.through+"T12:00"),fresh30=[];for(const h of["high","low"])FULL.forEach((_,i)=>c[h].slice(MOFF[i],MOFF[i]+MLEN[i]).forEach(([t,y],j)=>{const d=new Date(y,i,j+1,12),a=(end-d)/864e5;if(a>=0&&a<=30)fresh30.push([d,`${MONTHS[i]} ${j+1}: record ${h} ${t}°F`])}));
+  el("rec-new").textContent=fresh30.length?`New or tied records in the 30 days through ${longDate(c.through)}: ${fresh30.sort((a,b)=>b[0]-a[0]).map(x=>x[1]).join("; ")}.`:`No new daily records in the 30 days through ${longDate(c.through)}.`;
   el("rec-week").textContent=`Weekdays are for ${Y}. Color shows the decade the record was set.`+(m===now.getMonth()?" Today is outlined.":"");
   const all=scope==="all"?FULL.flatMap((_,i)=>rows(i)):R,hi=selHL==="high",best=all.reduce((a,b)=>(hi?b.t>a.t:b.t<a.t)?b:a),n={};all.forEach(r=>n[dec(r.y)]=(n[dec(r.y)]||0)+1);
   const top=Object.entries(n).sort((a,b)=>b[1]-a[1])[0],pc=f=>{const k=all.filter(f).length;return[Math.round(k/all.length*100)+"%",`${k} of ${all.length} days`]},old=all.reduce((a,b)=>b.y<a.y?b:a),fresh=all.reduce((a,b)=>b.y>a.y?b:a),day=r=>`${MONTHS[r.m]} ${r.d}`;
@@ -409,14 +413,14 @@ function buildRecords(){
 const press=(id,v)=>document.querySelectorAll("#"+id+" button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));
 function monthPicked(){refreshMonthBtns();show();}
 function buildCities(){
-  const stats=part==="stats",L=stats?CITY_ORDER.map(k=>[k,CITIES[k].label]):Object.entries(RCITIES);if(!L.some(x=>x[0]===selCity))selCity="boston";
+  const stats=part==="stats",L=stats?CITY_ORDER.filter(k=>CITIES[k]).map(k=>[k,CITIES[k].label]):Object.entries(RCITIES);if(!L.some(x=>x[0]===selCity))selCity="boston";
   el("cities").innerHTML=L.map(([k,n])=>`<button data-v="${k}" aria-pressed="${k===selCity}">${n}</button>`).join("");
 }
 function show(){
   press("part",part);press("hl",selHL);press("cities",selCity);press("views",selView);press("scope",scope);
   el("stats").hidden=part!=="stats";el("records").hidden=part!=="records";
   if(part==="records")return buildRecords();
-  el("subtitle").textContent=`${CITIES[selCity].label} daily ${selHL==="high"?"highs":"lows"}, ${CITIES[selCity].start} through April 7, 2026.`;
+  el("subtitle").textContent=`${CITIES[selCity].label} daily ${selHL==="high"?"highs":"lows"}, ${CITIES[selCity].start} through ${longDate(CITIES[selCity].through||"2026-04-07")}.`;
   document.querySelectorAll("#stats [id^=view-]").forEach(v=>v.style.display=v.id==="view-"+selView?"block":"none");
   ({thresholds(){buildStats();buildThresh()},distribution(){buildDist();buildPie()},allmonths(){buildThreshSelect();buildAllChart();buildAllTable()},decadal(){buildNormalsChart();buildAnnualChart();buildNormalsTable()},streaks(){buildStreakCards();buildStreakChartSelect();buildStreakChart()},milestones(){buildMilestones()},compare(){buildCompareControls();buildCompareChart();buildCompareAnnualChart()}})[selView]();
 }
@@ -432,4 +436,6 @@ if(location.hash==="#records")part="records";
 Chart.defaults.font.family='"Barlow Semi Condensed",system-ui,sans-serif';Chart.defaults.font.weight=500;Chart.defaults.animation=false;
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>show());
 ["mb1","mb2","mb3","mb4"].forEach(buildMonthBtns);buildCities();show();document.fonts.ready.then(()=>show());
-fetch("climate-records.json?t="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{RECORDS=j;if(part==="records")show()}).catch(()=>{});
+const load=n=>fetch(n+"?t="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});
+load("climate-stats.json").then(j=>{CITIES=j.cities;if(part==="stats"){buildCities();show()}}).catch(()=>{});
+load("climate-records.json").then(j=>{RECORDS=j;if(part==="records")show()}).catch(()=>{recFail=true;if(part==="records")show()});
