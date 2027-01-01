@@ -39,8 +39,13 @@ def messages(buf):
         try:yield g
         finally:ec.codes_release(g)
 def scale(g):
-    """metres to millimetres where a file uses metres"""
-    return 1000. if ec.codes_get(g,'units') in('m','m of water equivalent') else 1.
+    """metres to millimetres for rain and snow. NOAA's snowfall (ASNOW) is in metres, but the reader has no name for it and calls its units unknown.
+    Ground height is in metres too and has to stay that way."""
+    k=lambda x:ec.codes_get(g,x)
+    if k('edition')==2 and k('discipline')==0:
+        if k('parameterCategory')==3:return 1.
+        if (k('parameterCategory'),k('parameterNumber'))==(1,29):return 1000.
+    return 1000. if k('units') in('m','m of water equivalent') else 1.
 def crop(g):
     """regular lat-lon field -> (grid, values south to north inside BOX)"""
     k=lambda x:ec.codes_get(g,x);ni,nj=k('Ni'),k('Nj');d=k('iDirectionIncrementInDegrees');lo0=k('longitudeOfFirstGridPointInDegrees');la0=k('latitudeOfFirstGridPointInDegrees');up=k('jScansPositively')

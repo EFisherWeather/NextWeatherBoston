@@ -12,8 +12,8 @@ import datetime as dt,json,os,pathlib,time,urllib.parse,urllib.request
 import numpy as np
 import collect as c
 from pack import bilinear
-HERE=pathlib.Path(__file__).resolve().parent.parent;VERSION=1
-WIDE=(-78.25,-69.5,40.0,44.25);FINE=dict(lon0=-77.75,lat0=40.6,d=.05,nx=153,ny=59)
+HERE=pathlib.Path(__file__).resolve().parent.parent;VERSION=2
+WIDE=(-78.25,-69.5,40.0,44.25);FINE=dict(lon0=-77.75,lat0=40.6,d=.03,nx=255,ny=99)
 LV=(1000,975,950,925,900,850,800)
 USUAL=.0004                                # with no better guide, 4% more water for each 100 m
 # ---------- how snow depends on temperature ----------
@@ -80,7 +80,7 @@ def ground(runs,t0):
     if h is None:raise RuntimeError('no ground height from a 3 km model')
     return {k:out.get(k,h) for k in('HRRR','REFS','NBM')}
 # ---------- putting it together ----------
-def grid(box,d=.05):return dict(lon0=box[0],lat0=box[2],d=d,nx=round((box[1]-box[0])/d)+1,ny=round((box[3]-box[2])/d)+1)
+def grid(box,d=.03):return dict(lon0=box[0],lat0=box[2],d=d,nx=round((box[1]-box[0])/d)+1,ny=round((box[3]-box[2])/d)+1)
 def climb(M,hf,col,box,Z,n):
     """-> region grid, {name: (run, [step][own snow, then each height][point])}, average extra water per 100 m"""
     g=grid(box);to=lambda a,f:bilinear(a,f,g);cg,ch,C=col;h0=to(ch,cg);C=[dict(t0=to(q['t0'],cg),H=np.stack([to(x,cg) for x in q['H']]),T=np.stack([to(x,cg) for x in q['T']])) for q in C]
@@ -135,6 +135,7 @@ def main(t0,now,used):
     def region(k):return {**R.get(R[k].get('like'),{}),**R[k]}
     def build(t0,now,used,names,hours):
         n=c.STEPS=hours//6;M=models(t0,used,n)
+        for k in M:print('   ',k,'most snow on its own grid',round(float(M[k][2].sum(0).max()),1),'in, water',round(float(M[k][3].sum(0).max()),2),'in',flush=True)
         if not M:raise RuntimeError('no models')
         col=column(used['GFS'],int((t0-used['GFS'])/c.H),n);hf=ground(used,t0)
         for k in names:
