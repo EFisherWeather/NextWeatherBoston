@@ -49,3 +49,11 @@ TT Norms Pro is a licensed font and this site is public, so never add its files 
 
 ## Wind
 The Wind gusts and Sustained wind tabs use the same model runs and weights as the snow and rain. `tools/wind.py` downloads them after the rest and writes `wind.json`, which the page loads the first time a wind tab is opened. Each number is the strongest wind in its period, in mph, 10 meters up. The AIFS and AI-GFS do not forecast gusts, so theirs are estimated from their sustained wind. Any model that could not be read is listed under `skipped` in `wind.json`. The speeds offered for the chances are in `config.js`, under `wind`. `tools/make_sample.py` also writes a made-up `wind.json` for testing: do not upload it.
+
+## Live radar
+
+`radar.html` shows NOAA's MRMS radar mosaic for New England and Southern New England. The browser reads it straight from NOAA (opengeo.ncep.noaa.gov), so it does not wait for the 4 daily model runs. The page checks for a new scan every 2 minutes and NOAA keeps the last 2 hours.
+
+- `radar.js` turns NOAA's colors back into echo strength, then recolors it: green, yellow and red for rain, and blue, white and pink for snow. Rain or snow comes from NOAA's precipitation type layer, which has no sleet or freezing rain category.
+- `radar-settings.json` holds the two map areas, the towns on each and the minutes between loop frames.
+- `radar-map.json` holds the borders. `tools/make_radar_map.py` rebuilds it if you want a different area.

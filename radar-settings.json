@@ -1,0 +1,22 @@
+{
+ "note": "Radar page settings. In each view, center is [longitude, latitude] and span is how many degrees of latitude the map covers, for each graphic size. Each town is [name, latitude, longitude] with two optional numbers that nudge its label right and down, in pixels.",
+ "minutes_between_loop_frames": 4,
+ "views": {
+  "ne": {
+   "name": "New England",
+   "title": "New England radar",
+   "center": {"tv": [-70.55, 44.25], "feed": [-70.4, 44.25], "story": [-70.4, 44.25]},
+   "span": {"tv": 6.9, "feed": 7.0, "story": 7.0},
+   "county_lines": false,
+   "towns": [["Boston",42.358,-71.06,8,0],["Springfield",42.102,-72.59,0,-4],["Providence",41.824,-71.413,4,0],["Hartford",41.764,-72.674,-12,8],["Nantucket",41.284,-70.099,14,8],["Concord",43.207,-71.538,-6,0],["Portland",43.661,-70.255],["Bangor",44.801,-68.777],["Augusta",44.311,-69.779],["Caribou",46.861,-68.012],["Burlington",44.476,-73.212],["Rutland",43.611,-72.973],["Berlin",44.469,-71.185]]
+  },
+  "sne": {
+   "name": "Southern New England",
+   "title": "Southern New England radar",
+   "center": {"tv": [-71.55, 42.1], "feed": [-71.72, 42.1], "story": [-71.72, 42.1]},
+   "span": {"tv": 2.4, "feed": 2.6, "story": 2.94},
+   "county_lines": true,
+   "towns": [["Boston",42.358,-71.06],["Worcester",42.263,-71.802],["Springfield",42.102,-72.59],["Pittsfield",42.45,-73.245],["Greenfield",42.588,-72.6],["Fitchburg",42.583,-71.802,-8,0],["Lowell",42.633,-71.316,8,0],["Gloucester",42.616,-70.662],["Plymouth",41.958,-70.667],["Provincetown",42.058,-70.179],["Hyannis",41.653,-70.283],["Nantucket",41.284,-70.099],["Vineyard Haven",41.454,-70.604,22,6],["New Bedford",41.636,-70.934,0,2],["Providence",41.824,-71.413],["Newport",41.49,-71.313],["Westerly",41.378,-71.827],["Hartford",41.764,-72.674],["New Haven",41.308,-72.928],["Keene",42.934,-72.278],["Nashua",42.765,-71.468],["Concord",43.207,-71.538],["Portsmouth",43.072,-70.763]]
+  }
+ }
+}
