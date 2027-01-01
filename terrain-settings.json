@@ -1,0 +1,16 @@
+{
+ "note": "Terrain snow settings. box is [west, east, south, north], the area the model data covers. center is [longitude, latitude] and span is how many degrees of latitude each graphic covers. focus is the area used for the snow by elevation numbers. Each town is [name, latitude, longitude] with two optional numbers that nudge its label right and down, in pixels. A peak can also have its published height in feet at the end. A region with a storm date replays that storm and compares it with the snow reports.",
+ "hours": 72,
+ "levels": [0, 150, 300, 450, 600, 800, 1000],
+ "regions": {
+  "cma": {"name": "Central MA and southern NH", "title": "Terrain snow forecast", "box": [-73.7, -70.2, 41.8, 43.45], "focus": [-72.55, -71.3, 42.02, 43.2],
+   "center": {"tv": [-71.93, 42.62], "feed": [-71.95, 42.62], "story": [-71.95, 42.62]}, "span": {"tv": 1.22, "feed": 1.25, "story": 1.3},
+   "towns": [["Worcester",42.263,-71.802],["Princeton",42.449,-71.877],["Fitchburg",42.583,-71.802,20,0],["Gardner",42.575,-71.998,-20,0],["Ashburnham",42.64,-71.91],["Orange",42.59,-72.31],["Amherst",42.373,-72.52],["Barre",42.423,-72.105],["Sturbridge",42.108,-72.079],["Framingham",42.279,-71.416],["Lowell",42.633,-71.316],["Ayer",42.561,-71.59],["Nashua",42.765,-71.468],["Manchester",42.996,-71.455],["Concord",43.207,-71.538],["Keene",42.934,-72.278],["Jaffrey",42.814,-72.023],["Peterborough",42.871,-71.952,30,0],["Milford",42.835,-71.649],["Hillsborough",43.115,-71.899],["Brattleboro",42.851,-72.558]],
+   "peaks": [["Mt. Monadnock",42.8612,-72.1081,-30,0,3165],["Mt. Wachusett",42.4886,-71.8867,0,0,2006]]},
+  "nepa": {"name": "Northeast Pennsylvania (test)", "title": "Terrain snow forecast", "test": true, "box": [-77.6, -74.15, 40.65, 42.15], "focus": [-76.9, -75.0, 40.9, 42.0],
+   "center": {"tv": [-75.9, 41.4], "feed": [-75.85, 41.4], "story": [-75.85, 41.4]}, "span": {"tv": 1.22, "feed": 1.25, "story": 1.3},
+   "towns": [["Scranton",41.409,-75.662],["Wilkes-Barre",41.246,-75.881],["Mount Pocono",41.122,-75.365],["Hazleton",40.959,-75.975],["Stroudsburg",40.987,-75.195],["Honesdale",41.577,-75.259],["Montrose",41.834,-75.877],["Towanda",41.768,-76.443],["Laporte",41.424,-76.494],["Williamsport",41.241,-77.001],["Tunkhannock",41.539,-75.947],["Bloomsburg",41.004,-76.455]],
+   "peaks": [["Elk Mountain",41.72,-75.56,0,0,2693]]},
+  "mar2023": {"name": "Replay: March 2023 nor'easter", "like": "cma", "title": "Terrain snow replay", "storm": "2023-03-13T12:00", "hours": 60, "reports": ["2023-03-13", "2023-03-16"]}
+ }
+}
