@@ -136,10 +136,10 @@ def fine(g):
     """a Lambert grid -> FINE, average of the four nearest cells by distance"""
     k=lambda x:ec.codes_get(g,x);v=ec.codes_get_values(g);bad=k('missingValue')
     if k('alternativeRowScanning'):v=v.reshape(k('Ny'),k('Nx'));v[1::2]=v[1::2,::-1].copy();v=v.ravel()   # NBM stores every other row backwards
-    v=np.where(v==bad,0,v)*scale(g);key=(k('Nx'),k('Ny'),k('latitudeOfFirstGridPointInDegrees'),k('longitudeOfFirstGridPointInDegrees'))
+    v=np.where(v==bad,0,v)*scale(g);key=(k('Nx'),k('Ny'),k('latitudeOfFirstGridPointInDegrees'),k('longitudeOfFirstGridPointInDegrees'),*FINE.values())
     if key not in _NEAR:
         from scipy.spatial import cKDTree
-        la=ec.codes_get_array(g,'latitudes');lo=(ec.codes_get_array(g,'longitudes')+180)%360-180;q=np.where((la>40)&(la<44.5)&(lo>-75.5)&(lo<-67))[0];c=np.cos(np.radians(42.2))
+        la=ec.codes_get_array(g,'latitudes');lo=(ec.codes_get_array(g,'longitudes')+180)%360-180;q=np.where((la>FINE['lat0']-.5)&(la<FINE['lat0']+FINE['ny']*FINE['d']+.5)&(lo>FINE['lon0']-.6)&(lo<FINE['lon0']+FINE['nx']*FINE['d']+.6))[0];c=np.cos(np.radians(42.2))
         X,Y=np.meshgrid(FINE['lon0']+np.arange(FINE['nx'])*FINE['d'],FINE['lat0']+np.arange(FINE['ny'])*FINE['d']);d,j=cKDTree(np.c_[lo[q]*c,la[q]]).query(np.c_[X.ravel()*c,Y.ravel()],k=4);w=1/(d+1e-4);_NEAR[key]=(q[j],w/w.sum(1,keepdims=True))
     j,w=_NEAR[key];return (v[j]*w).sum(1)
 def lambert(url,mem,off,steps,threads=12):
@@ -195,6 +195,10 @@ if __name__=='__main__':
     try:
         import wind;wind.main(*got)
     except BaseException as x:print('no wind',repr(x)[:300],flush=True)
+    # snow on real terrain has its own files too
+    try:
+        import terrain;terrain.main(*got)
+    except BaseException as x:print('no terrain snow',repr(x)[:300],flush=True)
     # the ski page is separate: if WPC's files are missing or odd, the model page still goes out
     try:
         import ski;ski.main()
