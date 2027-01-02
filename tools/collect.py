@@ -245,6 +245,10 @@ if __name__=='__main__':
     try:
         import terrain;terrain.main(*got)
     except BaseException as x:print('no terrain snow',repr(x)[:300],flush=True)
+    # the storm surge ensemble for the water page
+    try:
+        import surge;surge.main()
+    except BaseException as x:print('no surge forecast',repr(x)[:300],flush=True)
     # the ski page is separate: if WPC's files are missing or odd, the model page still goes out
     try:
         import ski;ski.main()
