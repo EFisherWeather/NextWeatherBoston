@@ -1,10 +1,11 @@
 """Builds data.json from the agencies' own public files. ECMWF open data: EPS (its control is the main ECMWF run), AIFS, AIFS ENS.
 NOAA: GFS, GEFS, AI-GFS, AIGEFS, REFS members, RRFS, HRRR, NBM. DWD: ICON and its ensemble, temperature only. Snow, precipitation and 2 m temperature in 6-hour steps, out to 7 days (14 for the AIFS and AI-GFS ensembles).
 Needs: pip install eccodes numpy scipy"""
-import json,sys,time,datetime as dt,urllib.request,urllib.error
+import json,os,sys,time,datetime as dt,urllib.request,urllib.error
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np,eccodes as ec
 from pack import write
+os.environ.setdefault('COLLECT_BEGAN',str(time.time()))      # when this whole update started, for jobs that can wait for the next one
 H=dt.timedelta(hours=1);UTC=dt.timezone.utc
 STEPS=28;LONG=56                        # 6-hour steps kept: 7 days, and 14 days for the AIFS and AI-GFS ensembles
 BOX=(-75.0,-67.5,40.5,44.0)             # west, east, south, north
@@ -237,6 +238,10 @@ def main(now=None,out='data.json'):
     write(out,t0,now,[m[:4] for m in M],miss,temps=T,peak=PEAK);print('missing',miss);return t0,now,used
 if __name__=='__main__':
     got=main()
+    # how fluffy the snow will be, from the modeled soundings. Without it the pages use each model's own snow
+    try:
+        import ratio;ratio.main(*got)
+    except BaseException as x:print('no snow ratio',repr(x)[:300],flush=True)
     # wind has its own file, so a missing gust field cannot hold up the snow and rain
     try:
         import wind;wind.main(*got)

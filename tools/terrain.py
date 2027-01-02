@@ -7,14 +7,16 @@ For every 6 hours and grid point this works out the snow at a ladder of heights.
 2. Water. Over hills within about 20 km, the HRRR and REFS show how much more falls on the high ground in this storm (or less, where hills are sheltered).
    Where they say little, or have ended, a modest usual increase with height is used.
 The HRRR, REFS and National Blend already see the larger valleys, and a storm often leaves cold air sitting in them, so they are cut only lightly below their own ground.
-At the height the model itself gives the ground, the answer is exactly the model's own snow. Only the difference in height changes it.
+3. How fluffy the snow is. ratio.py reads dendrite growth from the modeled soundings, and that sets the inches of snow per inch of water wherever it is cold enough.
+Each region gets two files: terrain-NAME.json has the finished snow, terrain-NAME-more.json has the same without step 3, and the water, for the page's comparisons.
+At the height the model itself gives the ground, the answer before step 3 is exactly the model's own snow. Only the difference in height changes it.
 Run by collect.py after everything else the model page needs."""
 import datetime as dt,json,os,pathlib,time,urllib.parse,urllib.request
 import numpy as np
-import collect as c
+import collect as c,ratio as fl
 from pack import bilinear
-HERE=pathlib.Path(__file__).resolve().parent.parent;VERSION=3
-WIDE=(-78.25,-69.5,40.0,44.25);FINE=dict(lon0=-77.75,lat0=40.6,d=.03,nx=255,ny=99)
+HERE=pathlib.Path(__file__).resolve().parent.parent;VERSION=4;BEGAN=float(os.environ.get('COLLECT_BEGAN',time.time()));LATEST=20*60   # no new replay starts later than this many seconds into the update, so it cannot hold up the forecast. It is made by the next run instead
+WIDE=(-78.25,-68.5,40.0,46.0);FINE=dict(lon0=-77.75,lat0=40.6,d=.03,nx=289,ny=165)
 DOWN=.25                                   # how much of a cut for low ground to keep from a model that already sees the valleys (3 km)
 USUAL=.0004                                # with no better guide, 4% more water for each 100 m
 # ---------- how snow depends on temperature ----------
@@ -25,9 +27,9 @@ _T=np.linspace(-25,9,681);_R=ratio(_T)
 def warmth(r):return np.interp(-r,-_R,_T)   # the temperature that gives this ratio
 def ladder(P,S,t,h,Z,dT,beta):
     """P, S: inches of water and snow at the model's own ground height h [point]; t: its 2 m temperature in C; dT: [level, point] temperature change from h to each
-    height in Z; beta: share of extra water per metre. -> snow [level, point]"""
+    height in Z; beta: share of extra water per metre. -> snow and water [level, point]"""
     r=np.where(P>.002,S/np.maximum(P,.002),0);e=np.clip(warmth(r),t-2.5,t+2.5);R=ratio(e);s=np.clip(r/np.maximum(R,1e-3),.6,1.4)
-    wet=np.clip(1+beta*(np.asarray(Z)[:,None]-h),.5,2);return P*wet*np.maximum(0,r+(ratio(e+dT)-R)*s)
+    wet=np.clip(1+beta*(np.asarray(Z)[:,None]-h),.5,2);return P*wet*np.maximum(0,r+(ratio(e+dT)-R)*s),P*wet
 def aloft(H,T,z):
     """temperature at heights z [n, point] from the pressure levels H, T [level, point], lowest first. Outside them, the usual 6.5 C a kilometre"""
     out=np.empty_like(z)
@@ -52,15 +54,15 @@ def column(t0,used,n):
     def hrrr(k):
         i=used['HRRR'];f=int((t0-i)/c.H)+6*k
         if f>48:return None
-        h10,h85,t10,t92,t85=one(HRRR(i,f),[('HGT','1000 mb'),('HGT','850 mb'),('TMP','1000 mb'),('TMP','925 mb'),('TMP','850 mb')],c.fine)
-        return dict(g=dict(c.FINE),H=np.stack([h10,h10+(h85-h10)*np.log(1000/925)/np.log(1000/850),h85]),T=np.stack([t10,t92,t85])-273.15)   # it has no height for 925 mb
+        h10,h85,h70,t10,t92,t85,t70=one(HRRR(i,f),[('HGT','1000 mb'),('HGT','850 mb'),('HGT','700 mb'),('TMP','1000 mb'),('TMP','925 mb'),('TMP','850 mb'),('TMP','700 mb')],c.fine)
+        return dict(g=dict(c.FINE),H=np.stack([h10,h10+(h85-h10)*np.log(1000/925)/np.log(1000/850),h85,h70]),T=np.stack([t10,t92,t85,t70])-273.15)   # it has no height for 925 mb
     def ecmwf(k):
         i=used['EPS'];f=int((t0-i)/c.H)+6*k;u=f'{c.EC}/{i:%Y%m%d}/{i:%H}z/ifs/0p25/oper/{i:%Y%m%d%H}0000-{f}h-oper-fc';I=[json.loads(l) for l in c.raw(u+'.index').decode().splitlines() if l.strip()];r={};g=None
         for v in('gh','t'):
-            for l in('1000','925','850'):
+            for l in('1000','925','850','700'):
                 x=next(x for x in I if x['param']==v and x['levtype']=='pl' and str(x['levelist'])==l)
                 for m in c.messages(c.raw(u+'.grib2',(x['_offset'],x['_offset']+x['_length']-1))):g,r[v,l]=c.crop(m);break
-        return dict(g=g,H=np.stack([r['gh',l] for l in('1000','925','850')]),T=np.stack([r['t',l] for l in('1000','925','850')])-273.15)
+        return dict(g=g,H=np.stack([r['gh',l] for l in('1000','925','850','700')]),T=np.stack([r['t',l] for l in('1000','925','850','700')])-273.15)
     def get(k):
         for name,key,f in(('HRRR','HRRR',hrrr),('ECMWF','EPS',ecmwf)):
             if key not in used:continue
@@ -97,8 +99,8 @@ def ground(runs,t0):
     return {k:out.get(k,h) for k in('HRRR','REFS','NBM')}
 # ---------- putting it together ----------
 def grid(box,d=.03):return dict(lon0=box[0],lat0=box[2],d=d,nx=round((box[1]-box[0])/d)+1,ny=round((box[3]-box[2])/d)+1)
-def climb(M,hf,col,box,Z,n):
-    """-> region grid, {name: (run, [step][own snow, then each height][point])}, average extra water per 100 m"""
+def climb(M,hf,col,box,Z,n,fluffy=None):
+    """-> region grid, {name: (run, [step][own snow, then each height][point])}, the same with [snow before the dendrite ratio at each height, then water], average extra water per 100 m"""
     from scipy.ndimage import gaussian_filter
     g=grid(box);to=lambda a,f:bilinear(a,f,g);C=[q and dict(H=np.stack([to(x,q['g']) for x in q['H']]),T=np.stack([to(x,q['g']) for x in q['T']])) for q in col]
     h0=to(gaussian_filter(hf['HRRR'].reshape(FINE['ny'],FINE['nx']),.11/FINE['d']).ravel(),FINE)   # the ground as a coarser model sees it
@@ -109,17 +111,21 @@ def climb(M,hf,col,box,Z,n):
             if k in M and s<M[k][3].shape[0]:
                 w=M[k][3][max(0,s-1):s+2].sum(0);b.append(to(uplift(w,hf[k],M[k][1]),M[k][1]))
         lift.append(np.mean(b,0) if b else np.full(g['nx']*g['ny'],USUAL))
-    out={};names=list(M);hm={k:to(hf[k],FINE) if k in hf else h0 for k in names};levels=[[float(z)]*len(h0) for z in Z]
+    DR,KR=[np.stack([to(x,fl.OUT) for x in q]) for q in fluffy[:2]] if fluffy else (np.full((n,len(h0)),np.nan),)*2
+    out={};more={};names=list(M);hm={k:to(hf[k],FINE) if k in hf else h0 for k in names};levels=[[float(z)]*len(h0) for z in Z]
     for s in range(n):
         zz=np.array([hm[k] for k in names]+levels);q=[aloft(x['H'],x['T'],zz) for x in C[s:s+2] if x];a=np.mean(q,0) if q else 5-.0065*zz
         for j,k in enumerate(names):
             run,mg,S,P,t=M[k]
             if s>=S.shape[0]:continue
             S1=to(S[s],mg);P1=np.maximum(to(P[s],mg),0);t1=a[j] if t is None else to((t[s]+t[max(0,s-1)])/2,mg)
-            L=ladder(P1,S1,t1,hm[k],Z,a[len(names):]-a[j],lift[s])
-            if k in hf:L=np.where(np.asarray(Z)[:,None]<hm[k],S1+(L-S1)*DOWN,L)
-            out.setdefault(k,[]).append(np.vstack([S1[None],L]))
-    return g,{k:(M[k][0],np.array(v)) for k,v in out.items()},float(np.mean(lift))*100
+            def up(S0):
+                L,W=ladder(P1,S0,t1,hm[k],Z,a[len(names):]-a[j],lift[s]);low=np.asarray(Z)[:,None]<hm[k]
+                return (np.where(low,S0+(L-S0)*DOWN,L),np.where(low,P1+(W-P1)*DOWN,W)) if k in hf else (L,W)
+            L,W=up(S1);more.setdefault(k,[]).append(np.vstack([L,W]))
+            if k not in hf and np.isfinite(KR[s]).all():L,W=up(S1*KR[s]/10)            # the ECMWF only counts snow at 10 to 1, so its starting ratio comes from the temperature
+            r=L/np.maximum(W,1e-4);L=np.where(W>.002,W*fl.mix(r,DR[s]),L);out.setdefault(k,[]).append(np.vstack([S1[None],L]))
+    return g,{k:(M[k][0],np.array(v)) for k,v in out.items()},{k:(M[k][0],np.array(v)) for k,v in more.items()},float(np.mean(lift))*100
 def save(path,t0,now,g,out,Z,extra=None):
     import zlib,base64
     buf=[];at=0;L=[]
@@ -143,38 +149,50 @@ def totals(rows):
         except ValueError:continue
         lo,la=r['meta']['ll'];out.append([r['meta']['name'].title(),round(la,4),round(lo,4),round(t,1)])
     return out
-def published(name):
-    """a replay never changes, so the copy already on the website is used again"""
+def published(name,same=True):
+    """a replay never changes, so the copy already on the website is used again. same: only if this version made it"""
     r=os.environ.get('GITHUB_REPOSITORY','')
     if '/' not in r:return None
     try:
-        o,p=r.split('/');b=c.raw(f'https://{o.lower()}.github.io/{p}/terrain-{name}.json',None,1);return b if json.loads(b).get('v')==VERSION else None
+        o,p=r.split('/');b={f'terrain-{name}{x}.json':c.raw(f'https://{o.lower()}.github.io/{p}/terrain-{name}{x}.json',None,1) for x in(('','-more') if same else ('',))};return b if not same or all(json.loads(v).get('v')==VERSION for v in b.values()) else None
     except Exception:return None
 def main(t0,now,used):
-    cfg=json.loads((HERE/'terrain-settings.json').read_text(encoding='utf8'));R=cfg['regions'];Z=cfg['levels'];old=(c.BOX,dict(c.FINE),c.STEPS);done=[]
+    cfg=json.loads((HERE/'terrain-settings.json').read_text(encoding='utf8'));R=cfg['regions'];old=(c.BOX,dict(c.FINE),c.STEPS);done=[]
     def region(k):return {**R.get(R[k].get('like'),{}),**R[k]}
     def build(t0,now,used,names,hours):
         n=c.STEPS=hours//6;M=models(t0,used,n)
         for k in M:print('   ',k,'most snow on its own grid',round(float(M[k][2].sum(0).max()),1),'in, water',round(float(M[k][3].sum(0).max()),2),'in',flush=True)
         if not M:raise RuntimeError('no models')
         col=column(t0,used,n);hf=ground(used,t0)
+        try:F=fl.soundings(t0,used,n)
+        except Exception as x:F=None;print('  no snow ratio',repr(x)[:200],flush=True)
         for k in names:
-            q=region(k);g,out,up=climb(M,hf,col,q['box'],Z,n);x=dict(uplift=round(up,3))
+            q=region(k);Z=q.get('levels',cfg['levels']);g,out,more,up=climb(M,hf,col,q['box'],Z,n,F);x=dict(uplift=round(up,3),ratio=F[2][:n] if F else None)
             if 'reports' in q:
                 try:x['reports']=reports(q['box'],*q['reports'])
                 except Exception as e:print('  no snow reports',repr(e)[:200],flush=True)
-            save(HERE/f'terrain-{k}.json',t0,now,g,out,Z,x);done.append(k);print('terrain saved',k,sorted(out),f"most {max(a[:,0].sum(0).max() for _,a in out.values()):.1f} in on the models' own ground, {up*100:.1f}% more water per 100 m",len(x.get('reports',[])),'reports',flush=True)
+            save(HERE/f'terrain-{k}.json',t0,now,g,out,Z,x);save(HERE/f'terrain-{k}-more.json',t0,now,g,more,Z);done.append(k);print('terrain saved',k,sorted(out),f"most {max(a[:,0].sum(0).max() for _,a in out.values()):.1f} in on the models' own ground, {up*100:.1f}% more water per 100 m",len(x.get('reports',[])),'reports',flush=True)
     try:
         c.BOX=WIDE;c.FINE.clear();c.FINE.update(FINE);c._NEAR.clear()
         try:build(t0,now,used,[k for k in R if 'storm' not in R[k]],cfg['hours'])
         except Exception as x:print('terrain: no live regions',repr(x)[:300],flush=True)
+        todo={}
         for k in R:
             if 'storm' not in R[k]:continue
+            b=published(k)
+            if b:
+                for f,v in b.items():(HERE/f).write_bytes(v)
+                done.append(k);print('terrain kept',k,flush=True)
+            else:todo.setdefault((R[k]['storm'],R[k]['hours']),[]).append(k)
+        for (storm,hours),names in todo.items():                                       # regions that replay the same storm share its downloads
+            i=dt.datetime.fromisoformat(storm).replace(tzinfo=c.UTC)
             try:
-                b=published(k)
-                if b:(HERE/f'terrain-{k}.json').write_bytes(b);done.append(k);print('terrain kept',k,flush=True);continue
-                i=dt.datetime.fromisoformat(R[k]['storm']).replace(tzinfo=c.UTC);build(i,i,dict(HRRR=i,NBM=i),[k],R[k]['hours'])
-            except Exception as x:print('terrain: no replay',k,repr(x)[:300],flush=True)
+                if time.time()-BEGAN>LATEST:raise RuntimeError('out of time, left for the next run')
+                build(i,i,dict(HRRR=i,NBM=i,EPS=i),names,hours)
+            except Exception as x:print('terrain: no replay',names,repr(x)[:300],flush=True)
+            for k in names:
+                if k not in done:
+                    for f,v in (published(k,False) or {}).items():(HERE/f).write_bytes(v);print('terrain: older copy kept',k,flush=True)
     finally:
         c.BOX,_,c.STEPS=old;c.FINE.clear();c.FINE.update(old[1]);c._NEAR.clear()
     return done
