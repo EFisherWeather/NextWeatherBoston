@@ -258,6 +258,10 @@ if __name__=='__main__':
     try:
         import surge;surge.main()
     except BaseException as x:print('no surge forecast',repr(x)[:300],flush=True)
+    # rain, rivers, soil and wells for the water supply page
+    try:
+        import supply;supply.main()
+    except BaseException as x:print('no water supply',repr(x)[:300],flush=True)
     # the ski page is separate: if WPC's files are missing or odd, the model page still goes out
     try:
         import ski;ski.main()

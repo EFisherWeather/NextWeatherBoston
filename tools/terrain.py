@@ -15,7 +15,7 @@ import datetime as dt,json,os,pathlib,time,urllib.parse,urllib.request
 import numpy as np
 import collect as c,ratio as fl
 from pack import bilinear
-HERE=pathlib.Path(__file__).resolve().parent.parent;VERSION=4;BEGAN=float(os.environ.get('COLLECT_BEGAN',time.time()));LATEST=20*60   # no new replay starts later than this many seconds into the update, so it cannot hold up the forecast. It is made by the next run instead
+HERE=pathlib.Path(__file__).resolve().parent.parent;VERSION=4;BEGAN=float(os.environ.get('COLLECT_BEGAN',time.time()));LATEST=26*60   # no new replay starts later than this many seconds into the update, so it cannot hold up the forecast. It is made by the next run instead
 WIDE=(-78.25,-68.5,40.0,46.0);FINE=dict(lon0=-77.75,lat0=40.6,d=.03,nx=289,ny=165)
 DOWN=.25                                   # how much of a cut for low ground to keep from a model that already sees the valleys (3 km)
 USUAL=.0004                                # with no better guide, 4% more water for each 100 m
