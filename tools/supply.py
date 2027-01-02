@@ -121,7 +121,7 @@ def build(S,now,old):
         h=tidy(m,lambda t:(lambda v:None if v is None else float(f'{v:.4g}'))(flow(m)(t)))
         if max((len(v) for v in h.values()),default=0)>=25:R[k[5:]]=h
     if len(W)<30 or len(R)<4:raise RuntimeError(f'history too thin: {len(W)} wells, {len(R)} rivers')
-    say('history built',len(W),'wells',len(R),'rivers',round(time.time()-t),'s');return dict(version=VERSION,made=iso(num(now)),wells=W,rivers=R,soil=(old or {}).get('soil',{}))
+    say('history built',len(W),'wells',len(R),'rivers',round(time.time()-t),'s');return dict(version=VERSION,made=iso(num(now)),wells=W,rivers=R,soil=(old or {}).get('soil',{}),soilv=(old or {}).get('soilv'))
 def town(n,county):
     """'MA-BMW    21R BREWSTER, MA' -> Brewster; names without a town use the county"""
     m=re.match(r'^[A-Z]{2}-\w+\s+\S+\s+([A-Za-z .]+?),\s*[A-Z]{2}$',n or '') or re.match(r'^[A-Z]{2}-\w+\s+\S+\s+([A-Za-z .]+?),\s*[A-Z]{2}$',(n or '').replace(',',', '))
@@ -213,6 +213,12 @@ def inside(r,lo,la):
         if y[i]!=y[j]:c^=((y[i]>la)!=(y[j]>la))&(lo<(x[j]-x[i])*(la-y[i])/(y[j]-y[i])+x[i])
         j=i
     return c
+def dry_water(v):
+    """NASA's map gives ponds and shorelines 0 or very low ranks. A cell far below most of the land within about 20 miles is water, not dry soil"""
+    from scipy.ndimage import generic_filter
+    def high(w):
+        w=w[np.isfinite(w)];return np.sort(w)[int((len(w)-1)*.6)] if len(w) else np.nan
+    with np.errstate(invalid='ignore'):return np.where(v<generic_filter(v,high,19,mode='constant',cval=np.nan)-35,np.nan,v)
 def soil(H,now):
     names=sorted(set(re.findall(r'(\d{8})_0000_sport_lis_vsm0-100cm_percentile_conus3km_float_wgs84\.tif',get(SPORT+'?format=json').decode('utf8','replace'))))
     if not names or (now-dt.datetime.strptime(names[-1],'%Y%m%d').date()).days>12:raise RuntimeError(f'newest soil map is {names[-1:]}')
@@ -222,10 +228,12 @@ def soil(H,now):
     else:raise RuntimeError('no soil map could be read')
     x=np.arange(GX[0],GX[1]+1e-6,GX[2]);y=np.arange(GY[0],GY[1]+1e-6,GY[2]);lo,la=np.meshgrid(x,y);i=((lo-w)/dx).astype(int);j=((north-la)/dy).astype(int)
     if i.min()<0 or j.min()<0 or i.max()>=a.shape[1] or j.max()>=a.shape[0]:raise RuntimeError('soil map does not cover New England')
-    v=a[j,i];R=regions(lo,la);land=R!='';ok=land&np.isfinite(v)
+    v=a[j,i].astype('f8');R=regions(lo,la);land=R!='';ok=land&np.isfinite(v)
     if ok.sum()<.6*land.sum():raise RuntimeError('soil map is mostly empty here')
     if np.nanmax(a[::7,::7])<=1.01:v=v*100                                           # some versions run 0 to 1
-    by={r:dict(n=int(k.sum()),v=round(float(np.median(v[k])),1)) for r,k in [('all',ok),*[(r,ok&(R==r)) for r in REG]] if k.sum()>=5};d=dt.datetime.strptime(n,'%Y%m%d').date().isoformat()
+    v=dry_water(v);ok=land&np.isfinite(v)
+    by={r:dict(n=int(k.sum()),v=round(float(np.median(v[k])),1)) for r,k in [('all',ok),*[(r,ok&(R==r)) for r in REG]] if k.sum()>=5};d=(dt.datetime.strptime(n,'%Y%m%d').date()-dt.timedelta(1)).isoformat()     # the file is for midnight UTC, the evening before here
+    if H.get('soilv')!=2:H['soil']={};H['soilv']=2                                  # days saved before water was taken out
     h=H.setdefault('soil',{});h[d]={r:q['v'] for r,q in by.items()};
     for k in sorted(h)[:-450]:del h[k]
     g=np.where(np.isfinite(v),np.round(v),255).astype('u1');say('soil',d,'median',by['all']['v']);return dict(date=d,x0=GX[0],y0=GY[0],dx=GX[2],dy=GY[2],nx=len(x),ny=len(y),grid=base64.b64encode(g.tobytes()).decode(),by=by)

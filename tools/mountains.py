@@ -7,7 +7,7 @@ Checked against observers in four storm replays: forecasts above 1,000 feet were
 import base64,datetime as dt,json,os,pathlib,time,zlib
 import numpy as np
 import collect as c,ratio as fl,terrain as T
-HERE=pathlib.Path(__file__).resolve().parent.parent;N=72;LV=7;VERSION=1;FT=3.28084
+HERE=pathlib.Path(__file__).resolve().parent.parent;N=72;LV=7;VERSION=2;FT=3.28084
 def sample(f,g,la,lo):
     """a field on a regular grid, read at the mountains"""
     f=np.asarray(f).reshape(g['ny'],g['nx']);x=np.clip((lo-g['lon0'])/g['d'],0,g['nx']-1.001);y=np.clip((la-g['lat0'])/g['d'],0,g['ny']-1.001);i=x.astype(int);j=y.astype(int);u=x-i;v=y-j
@@ -41,7 +41,11 @@ def hours(url,mem,off,last):
     return a[0],a[1],tm
 def nbm(i,off):
     """-> [(piece length, snow, water)] hourly as far as it goes, then every 6 hours, and temperatures {hour: field}"""
-    url=lambda s:f'https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{i:%Y%m%d}/{i:%H}/core/blend.t{i:%H}z.core.f{s:03d}.co.grib2';h=max(0,48-off);a=[(off+k,1) for k in range(1,h+1)]+[(off+k,6) for k in range(h+6,N+1,6)];c.raw(url(a[-1][0])+'.idx',(0,9),2)
+    url=lambda s:f'https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{i:%Y%m%d}/{i:%H}/core/blend.t{i:%H}z.core.f{s:03d}.co.grib2';h=max(0,48-off)
+    if h and off+h>36:                                                                 # older runs are hourly only to hour 36
+        try:c.raw(url(37)+'.idx',(0,9),1)
+        except Exception:h=max(0,36-off)
+    a=[(off+k,1) for k in range(1,h+1)]+[(off+k,6) for k in range(h+6,N+1,6)];c.raw(url(a[-1][0])+'.idx',(0,9),2)
     def one(q):
         s,w=q;u=url(s);I=c.index(u);r=[message(u,next(x for x in I if x[0]==v and x[1]=='surface' and x[2]==f'{s-w}-{s} hour acc fcst' and not x[5])[3:5])*c.IN for v in('ASNOW','APCP')];t=next((message(u,x[3:5]) for x in I if c.at_hour(x,s)),None);return r,t
     R=c.pool(one,a,12);return [(w,[np.array([r[v] for (_,x),(r,_) in zip(a,R) if x==w]) for v in(0,1)]) for w in(1,6)],{s-off:t-273.15 for (s,_),(_,t) in zip(a,R) if t is not None}

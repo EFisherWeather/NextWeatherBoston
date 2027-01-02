@@ -64,4 +64,7 @@ for gone,left in(({'hrrr'},['REFS','NBM','ECMWF']),({'rrfs'},['HRRR','NBM','ECMW
     OUT.clear();OUT.update(gone);(m.HERE/'mountains.json').unlink()
     try:m.main(*T.got);d,V=read();print('without',gone,[x['name'] for x in d['models']],d['fine']);assert [x['name'] for x in d['models']]==left
     except RuntimeError as x:print('without',gone,'nothing made:',x);raise
+# 7. older National Blend runs skip some hours after 36, so they are read 6 hours at a time from there
+OUT.clear();OUT.update(f'core.f{h:03d}' for h in range(37,48) if h%3);(m.HERE/'mountains.json').unlink();m.main(*T.got);d,V=read();x={x['name']:x['hours'] for x in d['models']};print('older National Blend',x,d['fine']);assert x['NBM']==72 and d['fine']==48-6*(x['HRRR']==42)*(d['fine']==42)
+w=V['NBM'][1].sum(0)/1000;assert abs(np.interp(300*m.FT,np.linspace(*d['feet'][7],7),w[7])-72*.5/25.4)<.1,w[7]
 print('mountains ok')

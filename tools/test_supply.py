@@ -29,7 +29,7 @@ def well(k,t):
     """deeper in late summer, a different level every year, and very shallow (wet) in December 2026"""
     y=(s.E0+dt.timedelta(int(t))).year;return 10+2*np.sin(2*np.pi*((t%365.25)/365.25-.35))+((y*7)%11)/5-(6 if t>N(D(2026,12,20)) else 0)+.3*(hash(k)%3)
 def tif(v,north=50.,west=-125.,d=.03):
-    import tifffile;ny=int((north-24)/d);nx=int((-66-west)/d);a=np.full((ny,nx),-9999.,'f4');la=north-(np.arange(ny)+.5)*d;lo=west+(np.arange(nx)+.5)*d;a[:]=np.where(lo[None]>-69.9,-9999,np.clip(v+10*(la[:,None]-42),0,100));b=io.BytesIO()
+    import tifffile;ny=int((north-24)/d);nx=int((-66-west)/d);a=np.full((ny,nx),-9999.,'f4');la=north-(np.arange(ny)+.5)*d;lo=west+(np.arange(nx)+.5)*d;a[:]=np.where(lo[None]>-69.9,-9999,np.clip(v+10*(la[:,None]-42),0,100));a[int((north-42.2)/d),int((-71.9-west)/d)]=0;a[int((north-42.5)/d)-1:int((north-42.5)/d)+1,int((-72.3-west)/d)]=7;b=io.BytesIO()
     tifffile.imwrite(b,a,compression='deflate',tile=(256,256),extratags=[(33550,'d',3,(d,d,0.),True),(33922,'d',6,(0.,0.,0.,west,north,0.),True),(42113,'s',0,'-9999',True)]);return b.getvalue()
 TIF=tif(60)
 def fake(u,tries=3,body=None,wait=0):
@@ -68,11 +68,11 @@ w=A['wells'];assert w['date']=='2026-12-31' and len(w['at'])==13 and len(w['list
 assert w['by']['all']['tr'][-1]>95 and w['by']['all']['tr'][-2]<80 and 25<=w['by']['all']['n']<=35,(w['by']['all']);assert all(x['ch']>3 for x in w['list'] if x['d']>'2026-12-20')
 assert len(A['rivers']['list'])==12 and A['rivers']['by']['all']['tr'][-1]>95 and 'CC' not in A['rivers']['by']
 R={x['n']:x for x in A['rain']['list']};assert 'Amherst' not in R and R['Boston']['w'][365]['yrs']>=70 and R['Boston']['w'][30]['dep'] is not None
-q=A['soil'];g=np.frombuffer(__import__('base64').b64decode(q['grid']),'u1').reshape(q['ny'],q['nx']);la=q['y0']+q['dy']*40;assert abs(int(g[40,30])-(60+10*(la-42)))<=1 and g[40,-1]==255,(g[40,30],la);assert q['by']['CC']['v']<q['by']['NH']['v']
+q=A['soil'];g=np.frombuffer(__import__('base64').b64decode(q['grid']),'u1').reshape(q['ny'],q['nx']);la=q['y0']+q['dy']*40;assert abs(int(g[40,30])-(60+10*(la-42)))<=1 and g[40,-1]==255,(g[40,30],la);land=g[g<255];assert land.min()>40,land.min();assert q['by']['CC']['v']<q['by']['NH']['v']
 assert A['official']['read'] and A['official']['levels']['CC']==2 and A['monitor']['date']=='2026-12-29' and A['monitor']['levels']=={**{p:0 for p in s.POINTS},'C':-1,'CC':1},A['monitor']
 # 5. the second run reuses the history, and a source that is down keeps its last numbers
 LIVE={n:(o/n).read_text() for n in('supply.json','supply-history.json')};n1=sum(s.API in u for u in ASK);ASK.clear();CUT={'SPoRT','mass.gov','rcc-acis','droughtmonitor'};B=s.main(NOW+dt.timedelta(hours=6),o)
-n2=sum(s.API in u for u in ASK);assert n2<n1/2,(n1,n2);assert B['soil']['date']=='2026-12-31' and B['rain']==json.loads(json.dumps(A['rain'])) and B['official']['date']=='2026-12-08' and B['monitor']==A['monitor'] and B['wells']['by']==json.loads(json.dumps(A['wells']['by']))
+n2=sum(s.API in u for u in ASK);assert n2<n1/2,(n1,n2);assert B['soil']['date']=='2026-12-30' and B['rain']==json.loads(json.dumps(A['rain'])) and B['official']['date']=='2026-12-08' and B['monitor']==A['monitor'] and B['wells']['by']==json.loads(json.dumps(A['wells']['by']))
 CUT={'api.waterdata'};C=s.main(NOW+dt.timedelta(days=40),o);assert C['wells']['date']=='2026-12-31' and json.loads((o/'supply-history.json').read_text())['wells'],'the old history stays when USGS is down'
 CUT={'http'};LIVE={}
 try:s.main(NOW,o);assert 0
