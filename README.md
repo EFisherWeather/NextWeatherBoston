@@ -59,6 +59,14 @@ The Wind gusts and Sustained wind tabs use the same model runs and weights as th
 
 `tools/ratio.py` sets how fluffy the snow is, for the terrain page and the model center. It reads the modeled soundings every 3 hours (the HRRR, then the ECMWF, to 72 hours), finds what share of the lift inside cloud is between -12 and -18 C, and turns it into inches of snow per inch of water with `CURVE`. The curve was fitted to daily observers in three storms (March 2023, January 2026, February 2026). Add storms and refit it when there are more: the top end rests on one storm. Snow near melting keeps the model's own ratio. The Snow ratio buttons on the model center switch it off.
 
+## Mountain snow (mountains.html)
+
+Hour by hour snow at the base, middle and top of 14 ski areas. `tools/mountains.py` writes `mountains.json` at each update, using the terrain snow method in hourly steps (3-hour steps after 48 hours).
+
+- `mountains-settings.json` holds the mountains, their base and top heights, the model shares, the range and the storms to replay.
+- `range` is how real reports compared with the forecast. In the March 2023, January 2026 and February 2026 storms, 67% of 128 observers above 1,000 feet were between 65% and 130% of it.
+- `tools/test_mountains.py` tests it offline.
+
 ## Live radar
 
 `radar.html` shows NOAA's MRMS radar mosaic for New England and Southern New England. The browser reads it straight from NOAA (opengeo.ncep.noaa.gov), so it does not wait for the 4 daily model runs. The page checks for a new scan every 2 minutes and NOAA keeps the last 2 hours.
