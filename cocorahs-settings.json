@@ -1,0 +1,106 @@
+{
+ "note": "CoCoRaHS page settings. In each view, center is [longitude, latitude] and span is how many degrees of latitude the map covers, for each graphic size. Towns are listed most important first: a name that would crowd one before it is left off. storms are shortcuts to past dates: from and to are report dates (reports are dated the morning they were read), and kind is P for precipitation or S for snow.",
+ "views": {
+  "sne": {
+   "name": "Southern New England",
+   "center": {
+    "tv": [-71.83, 42.12],
+    "feed": [-71.72, 42.1],
+    "story": [-71.72, 42.1]
+   },
+   "span": {
+    "tv": 2.4,
+    "feed": 2.6,
+    "story": 2.94
+   },
+   "county_lines": true,
+   "towns": [
+    ["Boston", 42.358, -71.06],
+    ["Providence", 41.824, -71.413],
+    ["Worcester", 42.263, -71.802],
+    ["Springfield", 42.102, -72.59],
+    ["Hartford", 41.764, -72.674],
+    ["Hyannis", 41.653, -70.283],
+    ["Concord", 43.207, -71.538],
+    ["Nashua", 42.765, -71.468],
+    ["Portsmouth", 43.072, -70.763],
+    ["Keene", 42.934, -72.278],
+    ["Pittsfield", 42.45, -73.245],
+    ["New Haven", 41.308, -72.928],
+    ["Plymouth", 41.958, -70.667],
+    ["Nantucket", 41.284, -70.099],
+    ["New Bedford", 41.636, -70.934],
+    ["Gloucester", 42.616, -70.662],
+    ["Westerly", 41.378, -71.827],
+    ["Fitchburg", 42.583, -71.802],
+    ["Lowell", 42.633, -71.316],
+    ["Orange", 42.59, -72.31],
+    ["Norwood", 42.194, -71.2],
+    ["Sturbridge", 42.108, -72.079],
+    ["Chatham", 41.682, -69.96],
+    ["Vineyard Haven", 41.454, -70.604],
+    ["Peterborough", 42.871, -71.952],
+    ["Norwich", 41.524, -72.076],
+    ["Brattleboro", 42.851, -72.558],
+    ["Taunton", 41.9, -71.09]
+   ]
+  },
+  "ne": {
+   "name": "All of New England",
+   "center": {
+    "tv": [-70.55, 44.25],
+    "feed": [-70.4, 44.25],
+    "story": [-70.4, 44.25]
+   },
+   "span": {
+    "tv": 6.9,
+    "feed": 7.0,
+    "story": 7.0
+   },
+   "county_lines": false,
+   "towns": [
+    ["Boston", 42.358, -71.06],
+    ["Providence", 41.824, -71.413],
+    ["New Haven", 41.308, -72.928],
+    ["Portland", 43.661, -70.255],
+    ["Burlington", 44.476, -73.212],
+    ["Bangor", 44.801, -68.777],
+    ["Concord", 43.207, -71.538],
+    ["Nantucket", 41.284, -70.099],
+    ["Caribou", 46.861, -68.012],
+    ["Rutland", 43.611, -72.973],
+    ["Berlin", 44.469, -71.185],
+    ["Greenville", 45.46, -69.591],
+    ["Machias", 44.715, -67.461],
+    ["Hartford", 41.764, -72.674],
+    ["Worcester", 42.263, -71.802],
+    ["Pittsfield", 42.45, -73.245],
+    ["Hyannis", 41.653, -70.283],
+    ["St. Johnsbury", 44.419, -72.015],
+    ["Augusta", 44.311, -69.78],
+    ["Keene", 42.934, -72.278],
+    ["Portsmouth", 43.072, -70.763]
+   ]
+  }
+ },
+ "storms": [
+  {
+   "name": "February 2026 blizzard",
+   "from": "2026-02-23",
+   "to": "2026-02-24",
+   "kind": "S"
+  },
+  {
+   "name": "January 2026 snowstorm",
+   "from": "2026-01-25",
+   "to": "2026-01-27",
+   "kind": "S"
+  },
+  {
+   "name": "March 2023 nor'easter",
+   "from": "2023-03-14",
+   "to": "2023-03-15",
+   "kind": "S"
+  }
+ ]
+}

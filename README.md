@@ -70,5 +70,14 @@ The Wind gusts and Sustained wind tabs use the same model runs and weights as th
 ## Sun tracker
 `sun.html` and `sun.js` draw the sun's path for any date and city, with sunrise, sunset, civil twilight, length of daylight and the highest sun angle. Nothing is downloaded: the times come from NOAA's solar equations, worked out in the browser, so it does not wait for the model runs. Our area's towns come from `config.js`. The rest of the country is the `US` list near the top of `sun.js`, one `name|latitude|longitude|time zone letter` per city. The Boston skyline is the `boston` drawing in `sun.js`. The City skyline is made up, not a real place. My picture takes a file from your computer for that visit only: a wide PNG with a see-through sky works best.
 
+## Rain and snow reports (cocorahs.html)
+
+Reads CoCoRaHS observer reports straight from data.cocorahs.org each time the page is opened. There is no update job.
+
+- Shows precipitation, new snow, snow on the ground and snow ratio for one day, 7, 30 or 90 days, or any dates up to a year apart. Massachusetts reports start in 2009.
+- `cocorahs-settings.json` holds the map areas, the towns and the past-storm shortcuts.
+- `tools/test_cocorahs.mjs` checks the math (`node tools/test_cocorahs.mjs`).
+- The data is CC BY 4.0, so keep the source line on the graphics.
+
 ## Coast and rivers (water.html, water.js)
 Read live from NOAA by the page: gauge levels, NWS forecasts, flood stages and past crests (NWPS), river ensembles (HEFS, experimental, at most 100 runs per request), tide gauges and tide predictions (CO-OPS). `tools/surge.py` saves `surge.json`, the P-ETSS surge ensemble (average and 10 to 90% range), at each update. If you add a tide gauge, add it to `COAST` in water.js and to `WANT` in surge.py. HEFS flow becomes river height through each gauge's NWPS rating table. Moon phases are calculated in water.js.
