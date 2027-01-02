@@ -64,3 +64,9 @@ The Wind gusts and Sustained wind tabs use the same model runs and weights as th
 - `radar.js` turns NOAA's colors back into echo strength, then recolors it: green, yellow and red for rain, and blue, white and pink for snow. Rain or snow comes from NOAA's precipitation type layer, which has no sleet or freezing rain category.
 - `radar-settings.json` holds the two map areas, the towns on each and the minutes between loop frames.
 - `radar-map.json` holds the borders. `tools/make_radar_map.py` rebuilds it if you want a different area.
+
+## Sun tracker
+`sun.html` and `sun.js` draw the sun's path for any date and city, with sunrise, sunset, civil twilight, length of daylight and the highest sun angle. Nothing is downloaded: the times come from NOAA's solar equations, worked out in the browser, so it does not wait for the model runs. Our area's towns come from `config.js`. The rest of the country is the `US` list near the top of `sun.js`, one `name|latitude|longitude|time zone letter` per city. The Boston skyline is the `boston` drawing in `sun.js`. The City skyline is made up, not a real place. My picture takes a file from your computer for that visit only: a wide PNG with a see-through sky works best.
+
+## Coast and rivers (water.html, water.js)
+Read live from NOAA by the page: gauge levels, NWS forecasts, flood stages and past crests (NWPS), river ensembles (HEFS, experimental, at most 100 runs per request), tide gauges and tide predictions (CO-OPS). `tools/surge.py` saves `surge.json`, the P-ETSS surge ensemble (average and 10 to 90% range), at each update. If you add a tide gauge, add it to `COAST` in water.js and to `WANT` in surge.py. HEFS flow becomes river height through each gauge's NWPS rating table. Moon phases are calculated in water.js.
