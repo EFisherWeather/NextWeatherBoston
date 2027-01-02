@@ -1,6 +1,11 @@
 {
- "note": "Terrain snow settings. weights is the model mix for every map on this page, scaled to 100% of whichever models reach each hour. box is [west, east, south, north], the area the model data covers. center is [longitude, latitude] and span is how many degrees of latitude each map covers. focus is the area used for the snow by elevation numbers. Each town is [name, latitude, longitude] with two optional numbers that nudge its label right and down, in pixels. A peak can also have its published height in feet at the end. roads lists the road profiles for a region; the roads themselves are in terrain-roads.json. A region with a storm date replays that storm and compares it with the snow reports.",
- "weights": {"ECMWF": 35, "REFS": 35, "HRRR": 15, "NBM": 15},
+ "note": "Terrain snow settings. weights is the model mix for every map on this page, scaled to 100% of whichever models reach each hour. box is [west, east, south, north], the area the model data covers. center is [longitude, latitude] and span is how many degrees of latitude each map covers. focus is the area used for the snow by elevation numbers. Each town is [name, latitude, longitude] with two optional numbers that nudge its label right and down, in pixels. A peak can also have its height in feet and its town at the end. roads lists the side views for a region; they are in terrain-roads.json. A region can have its own levels (heights in meters to work out the snow at, lowest first) and bands (the elevation breaks in feet). A region with a storm date replays that storm and compares it with the snow reports.",
+ "weights": {
+  "ECMWF": 35,
+  "REFS": 35,
+  "HRRR": 15,
+  "NBM": 15
+ },
  "hours": 72,
  "levels": [0, 150, 300, 450, 600, 800, 1000],
  "regions": {
@@ -21,7 +26,6 @@
    },
    "towns": [
     ["Worcester", 42.263, -71.802],
-    ["Princeton", 42.449, -71.877],
     ["Fitchburg", 42.583, -71.802, 20, 0],
     ["Gardner", 42.575, -71.998, -20, 0],
     ["Ashburnham", 42.64, -71.91],
@@ -43,10 +47,176 @@
     ["Brattleboro", 42.851, -72.558]
    ],
    "peaks": [
-    ["Mt. Monadnock", 42.8612, -72.1081, -30, 0, 3165],
-    ["Mt. Wachusett", 42.4886, -71.8867, 0, 0, 2006]
+    ["Mt. Monadnock", 42.861, -72.1082, -30, 0, 3165, "Jaffrey"],
+    ["Mt. Wachusett", 42.4892, -71.8868, 0, 0, 2006, "Princeton"],
+    ["Mt. Grace", 42.6914, -72.3548, 0, 0, 1617, "Warwick"]
    ],
    "roads": ["rt2", "pike", "nh101"]
+  },
+  "vtn": {
+   "name": "Northern Vermont",
+   "title": "Northern Vermont snow",
+   "box": [-74.05, -71.2, 43.9, 45.2],
+   "focus": [-73.05, -71.8, 44.05, 44.98],
+   "center": {
+    "tv": [-72.58, 44.53],
+    "feed": [-72.58, 44.53],
+    "story": [-72.58, 44.53]
+   },
+   "span": {
+    "tv": 1.02,
+    "feed": 1.0506,
+    "story": 1.0812000000000002
+   },
+   "towns": [
+    ["Burlington", 44.476, -73.212],
+    ["St. Albans", 44.811, -73.083],
+    ["Middlebury", 44.015, -73.167],
+    ["Waitsfield", 44.19, -72.824],
+    ["Waterbury", 44.338, -72.756],
+    ["Montpelier", 44.26, -72.575],
+    ["Stowe", 44.465, -72.687],
+    ["Morrisville", 44.562, -72.598],
+    ["Jeffersonville", 44.644, -72.829],
+    ["Hardwick", 44.505, -72.367],
+    ["Newport", 44.936, -72.205],
+    ["Lyndonville", 44.534, -72.003],
+    ["St. Johnsbury", 44.419, -72.015]
+   ],
+   "peaks": [
+    ["Jay Peak", 44.9241, -72.5256, 0, 0, 3858],
+    ["Mt. Mansfield", 44.5437, -72.8144, 0, 0, 4393, "Stowe"],
+    ["Smugglers' Notch", 44.5551, -72.8062, 0, 0, 3640, "Cambridge"],
+    ["Bolton Valley", 44.415, -72.8337, 0, 0, 3150],
+    ["Sugarbush", 44.1599, -72.9288, 0, 0, 4083, "Warren"],
+    ["Mad River Glen", 44.1843, -72.9288, 0, 0, 3637, "Fayston"],
+    ["Burke", 44.5705, -71.8926, 0, 0, 3267, "East Burke"]
+   ],
+   "roads": ["vtn"],
+   "levels": [0, 200, 400, 600, 800, 1000, 1200, 1400],
+   "bands": [1000, 2000, 3000]
+  },
+  "vts": {
+   "name": "Southern Vermont",
+   "title": "Southern Vermont snow",
+   "box": [-74.1, -71.45, 42.7, 43.95],
+   "focus": [-73.15, -72.45, 42.8, 43.75],
+   "center": {
+    "tv": [-72.75, 43.31],
+    "feed": [-72.75, 43.31],
+    "story": [-72.75, 43.31]
+   },
+   "span": {
+    "tv": 0.98,
+    "feed": 1.0094,
+    "story": 1.0388
+   },
+   "towns": [
+    ["Rutland", 43.611, -72.973],
+    ["Woodstock", 43.624, -72.518],
+    ["Lebanon", 43.642, -72.252],
+    ["Newport", 43.365, -72.173],
+    ["Springfield", 43.298, -72.482],
+    ["Manchester", 43.163, -73.072],
+    ["Bennington", 42.878, -73.197],
+    ["Wilmington", 42.868, -72.871],
+    ["Brattleboro", 42.851, -72.558],
+    ["Keene", 42.934, -72.278]
+   ],
+   "peaks": [
+    ["Killington", 43.6046, -72.82, 0, 0, 4235],
+    ["Pico", 43.6392, -72.8364, 0, 0, 3957, "Killington"],
+    ["Okemo", 43.4042, -72.7516, 0, 0, 3344, "Ludlow"],
+    ["Bromley", 43.2276, -72.9398, 0, 0, 3260, "Peru"],
+    ["Magic", 43.189, -72.762, 0, 0, 2850, "Londonderry"],
+    ["Stratton", 43.0863, -72.925, 0, 0, 3940],
+    ["Mount Snow", 42.9596, -72.923, 0, 0, 3600, "Dover"]
+   ],
+   "roads": ["vts"],
+   "levels": [0, 200, 400, 600, 800, 1000, 1200, 1400],
+   "bands": [1000, 2000, 3000]
+  },
+  "nhw": {
+   "name": "White Mountains",
+   "title": "White Mountains snow",
+   "box": [-72.75, -70.2, 43.55, 44.7],
+   "focus": [-71.85, -70.95, 43.8, 44.45],
+   "center": {
+    "tv": [-71.46, 44.12],
+    "feed": [-71.46, 44.12],
+    "story": [-71.46, 44.12]
+   },
+   "span": {
+    "tv": 0.9,
+    "feed": 0.927,
+    "story": 0.9540000000000001
+   },
+   "towns": [
+    ["Plymouth", 43.757, -71.688],
+    ["Franconia", 44.227, -71.748],
+    ["Twin Mountain", 44.273, -71.541],
+    ["Jackson", 44.146, -71.183],
+    ["North Conway", 44.054, -71.128],
+    ["Gorham", 44.388, -71.173],
+    ["Littleton", 44.306, -71.77],
+    ["Lancaster", 44.489, -71.569],
+    ["Tamworth", 43.86, -71.263],
+    ["Fryeburg", 44.016, -70.981],
+    ["Woodsville", 44.152, -72.037],
+    ["Lincoln", 44.046, -71.67]
+   ],
+   "peaks": [
+    ["Mt. Washington", 44.2706, -71.3034, 0, 0, 6288],
+    ["Wildcat", 44.249, -71.204, 0, 0, 4062, "Pinkham Notch"],
+    ["Bretton Woods", 44.2249, -71.447, 0, 0, 3100, "Carroll"],
+    ["Cannon", 44.1567, -71.6987, 0, 0, 4080, "Franconia"],
+    ["Loon", 44.0361, -71.6214, 0, 0, 3065, "Lincoln"],
+    ["Waterville Valley", 43.9665, -71.5565, 0, 0, 4003, "Mt. Tecumseh"],
+    ["Attitash", 44.0635, -71.2249, 0, 0, 2350, "Bartlett"]
+   ],
+   "roads": ["nhw"],
+   "levels": [0, 200, 400, 600, 800, 1000, 1250, 1550, 1950],
+   "bands": [1000, 2000, 3000, 4000]
+  },
+  "mew": {
+   "name": "Western Maine",
+   "title": "Western Maine snow",
+   "box": [-72.05, -69.25, 44.1, 45.4],
+   "focus": [-71.0, -70.05, 44.3, 45.15],
+   "center": {
+    "tv": [-70.62, 44.73],
+    "feed": [-70.62, 44.73],
+    "story": [-70.62, 44.73]
+   },
+   "span": {
+    "tv": 1.04,
+    "feed": 1.0712000000000002,
+    "story": 1.1024
+   },
+   "towns": [
+    ["Norway", 44.214, -70.545],
+    ["Bethel", 44.404, -70.791],
+    ["Andover", 44.634, -70.751],
+    ["Rumford", 44.554, -70.551],
+    ["Rangeley", 44.966, -70.643],
+    ["Kingfield", 44.959, -70.154],
+    ["Farmington", 44.67, -70.151],
+    ["Stratton", 45.141, -70.441],
+    ["Phillips", 44.823, -70.34],
+    ["Berlin", 44.469, -71.185],
+    ["Errol", 44.781, -71.138],
+    ["Livermore Falls", 44.474, -70.188]
+   ],
+   "peaks": [
+    ["Sunday River", 44.4565, -70.9094, 0, 0, 3150, "Newry"],
+    ["Saddleback", 44.9365, -70.5042, 0, 0, 4120, "Rangeley"],
+    ["Sugarloaf", 45.0317, -70.3134, 0, 0, 4250, "Carrabassett Valley"],
+    ["Black Mountain", 44.584, -70.6375, 0, 0, 2350, "Rumford"],
+    ["Mt. Abram", 44.3696, -70.713, 0, 0, 1960, "Greenwood"]
+   ],
+   "roads": ["mew"],
+   "levels": [0, 200, 400, 600, 800, 1000, 1300],
+   "bands": [1000, 2000, 3000]
   },
   "nepa": {
    "name": "Northeast Pennsylvania (test)",
@@ -90,6 +260,30 @@
    "storm": "2023-03-13T12:00",
    "hours": 60,
    "reports": ["2023-03-13", "2023-03-16"]
+  },
+  "jan2026": {
+   "name": "Replay: January 2026",
+   "like": "cma",
+   "title": "Terrain snow replay",
+   "storm": "2026-01-25T12:00",
+   "hours": 48,
+   "reports": ["2026-01-25", "2026-01-27"]
+  },
+  "jan2026n": {
+   "name": "Replay: January 2026, White Mountains",
+   "like": "nhw",
+   "title": "Terrain snow replay",
+   "storm": "2026-01-25T12:00",
+   "hours": 48,
+   "reports": ["2026-01-25", "2026-01-27"]
+  },
+  "feb2026": {
+   "name": "Replay: February 2026 blizzard",
+   "like": "cma",
+   "title": "Terrain snow replay",
+   "storm": "2026-02-22T12:00",
+   "hours": 48,
+   "reports": ["2026-02-22", "2026-02-24"]
   }
  }
 }

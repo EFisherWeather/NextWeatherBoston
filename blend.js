@@ -23,5 +23,13 @@ function landAt(L,lon,lat){const i=Math.max(0,Math.min(L.nx-1,Math.round((lon-L.
 function at(f,g,lon,lat,L){const x=Math.max(0,Math.min(g.nx-1.001,(lon-g.lon0)/g.d)),y=Math.max(0,Math.min(g.ny-1.001,(lat-g.lat0)/g.d)),i=x|0,j=y|0,u=x-i,w=y-j;let s=0,t=0;for(const[a,b,c]of[[i,j,(1-u)*(1-w)],[i+1,j,u*(1-w)],[i,j+1,(1-u)*w],[i+1,j+1,u*w]]){const z=c*(L&&g.d>.1?landAt(L,g.lon0+a*g.d,g.lat0+b*g.d):1);s+=z*f[b*g.nx+a];t+=z}return t?s/t:0}
 /* weighted percentile of [value,weight] */
 function pct(P,q){const s=[...P].sort((a,b)=>a[0]-b[0]),T=s.reduce((t,x)=>t+x[1],0);let c=0;for(const x of s){c+=x[1];if(c>=q*T-1e-9)return x[0]}return s.length?s[s.length-1][0]:null}
-root.Blend={unpack,tier,pick,row,pieces,totals,peaks,mean,odds,at,pct,landAt};
+/* ---------- snow ratio from the soundings (ratio.json, made by tools/ratio.py) ----------
+   r: a model's own inches of snow per inch of water, d: what the dendrite growth supports. Near-melting snow (r of 5 or less) keeps its own ratio. The same as mix() in ratio.py */
+const mix=(r,d)=>{if(!(d>0)||!(r>0))return r;const w=Math.max(0,Math.min(1,(r-5)/5));return Math.exp((1-w)*Math.log(r)+w*Math.log(d))};
+/* these only give water that falls as snow, counted at 10 to 1, so their own ratio comes from the temperature instead */
+const TEN=new Set(['EPS','AIFS','AIFSENS','GFS','GEFS','AIGFS','AIGEFS']);
+/* a copy of the model numbers with the snow changed. RT, RV: ratio.json and its numbers */
+function fluffy(D,V,RT,RV){const o=V.slice(),g=RT.grid,gn=g.nx*g.ny;for(const m of D.models){const q=m.grid,np=q.nx*q.ny,I=new Int32Array(np),ten=TEN.has(m.name);for(let p=0;p<np;p++){const i=Math.round((q.lon0+p%q.nx*q.d-g.lon0)/g.d),j=Math.round((q.lat0+(p/q.nx|0)*q.d-g.lat0)/g.d);I[p]=Math.max(0,Math.min(g.ny-1,j))*g.nx+Math.max(0,Math.min(g.nx-1,i))}
+ for(let s=0;s<Math.min(RT.steps,m.steps);s++)for(let e=0;e<m.n;e++){const a=m.at+(e*m.steps+s)*np,b=m.at+((m.n+e)*m.steps+s)*np;for(let p=0;p<np;p++){const S=V[a+p],P=V[b+p];if(!S||!P||S===NOVAL||P===NOVAL)continue;const d=RV[s*gn+I[p]]/100,k=RV[(RT.steps+s)*gn+I[p]]/100;if(!(d>0))continue;const r=S/P*(ten&&k>0?k/10:1);o[a+p]=Math.min(65000,Math.round(P*mix(r,d)))}}}return o}
+root.Blend={mix,fluffy,unpack,tier,pick,row,pieces,totals,peaks,mean,odds,at,pct,landAt};
 })(typeof window==='undefined'?globalThis:window);
