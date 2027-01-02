@@ -1,0 +1,38 @@
+{
+ "note": "Water supply page settings. rivers: USGS gauge numbers. rain: ACIS station ids; the ones ending in 'thr 9' join a city's old and new sites into one long record. region is a state drought region: W, CT, C, NE, SE, CC (Cape Cod), IS (the Islands), NH, RI. official is used only when the state's page cannot be read: levels run from 0 (normal) to 4.",
+ "rivers": [
+  ["01181000", "West Branch Westfield", "W"],
+  ["01169000", "North River, Shattuckville", "CT"],
+  ["01162500", "Priest Brook, Winchendon", "C"],
+  ["01094400", "North Nashua, Fitchburg", "C"],
+  ["01096500", "Nashua, East Pepperell", "NE"],
+  ["01103500", "Charles, Dover", "NE"],
+  ["01102000", "Ipswich River", "NE"],
+  ["01105730", "Indian Head, Hanover", "SE"],
+  ["01108000", "Taunton, Bridgewater", "SE"],
+  ["01082000", "Contoocook, Peterborough", "NH"],
+  ["01111500", "Branch, Forestdale", "RI"],
+  ["01118500", "Pawcatuck, Westerly", "RI"]
+ ],
+ "rain": [
+  ["Boston", "BOSthr 9", "NE", 42.36, -71.01],
+  ["Worcester", "ORHthr 9", "C", 42.27, -71.87],
+  ["Providence", "PVDthr 9", "RI", 41.72, -71.43],
+  ["Concord, NH", "CONthr 9", "NH", 43.2, -71.5],
+  ["Hyannis", "193821 2", "CC", 41.66, -70.3],
+  ["Edgartown", "192501 2", "IS", 41.39, -70.52],
+  ["Milton (Blue Hill)", "190736 2", "SE", 42.21, -71.11],
+  ["Middleton", "194744 2", "NE", 42.59, -71.02],
+  ["Norton", "195984 2", "SE", 41.99, -71.17],
+  ["Brockton", "190860 2", "SE", 42.05, -71.01],
+  ["Milford", "194760 2", "C", 42.16, -71.51],
+  ["Ashburnham", "190190 2", "C", 42.62, -71.92],
+  ["Amherst", "190120 2", "CT", 42.39, -72.54],
+  ["Pittsfield", "196414 2", "W", 42.43, -73.29],
+  ["Hudson, NH", "274234 2", "NH", 42.78, -71.41],
+  ["Greenland, NH", "273626 2", "NH", 43.02, -70.83],
+  ["Keene, NH", "274399 2", "NH", 42.94, -72.32],
+  ["Woonsocket", "379423 2", "RI", 41.99, -71.5]
+ ],
+ "official": {"date": "2026-12-08", "levels": {"W": 1, "CT": 1, "C": 0, "NE": 1, "SE": 0, "CC": 2, "Dukes": 0, "Nantucket": 2}}
+}
