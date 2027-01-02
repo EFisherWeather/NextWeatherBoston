@@ -1,5 +1,5 @@
 """Offline test of the terrain snow: the physics on its own, then the whole job on the made-up model files from test_collect.py."""
-import json,base64,zlib,datetime as dt,pathlib,sys,os
+import re,json,base64,zlib,datetime as dt,pathlib,sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np,terrain as t,collect as c
 Z=[0,150,300,450,600,800,1000];one=np.ones(1)
@@ -20,33 +20,40 @@ g=dict(lon0=-73.7,lat0=41.8,d=.05,nx=71,ny=34);X,Y=np.meshgrid(np.arange(71),np.
 print('uplift, true .0008, found',b.mean().round(5));assert .0006<b.mean()<.0008
 b=t.uplift((1+.02*X).ravel(),h1,g).reshape(34,71)[8:-8,8:-8];assert abs(b.mean()-t.USUAL*3600/(3600+1e4))<.0002
 b=t.uplift((1+.001*X).ravel(),(100+2*X).ravel()*1.,g).reshape(34,71)[8:-8,8:-8];assert abs(b.mean()-t.USUAL)<.0001
-# 6. temperatures between levels, and below the GFS's own ground
-q=t.profile(np.array([200.]),np.array([1.]),np.array([[150.],[500.],[800.]]),np.array([[9.],[-2.],[-3.]]),np.array([[0.],[200.],[350.],[650.]]));assert np.allclose(q[:,0],[2.3,1,-.5,-2.5])
+# 6. temperatures between levels, and beyond them
+q=t.aloft(np.array([[150.],[500.],[800.]]),np.array([[1.],[-2.],[-3.]]),np.array([[0.],[150.],[325.],[650.],[1000.]]));assert np.allclose(q[:,0],[1.975,1,-.5,-2.5,-4.3])
 # 7. snow reports
 R=[dict(meta=dict(name='ASHBURNHAM',ll=[-71.9159,42.6178]),data=[['T'],['12.7'],['16.2'],['0.0']]),dict(meta=dict(name='GAP',ll=[0,0]),data=[['0.0'],['M'],['6.5'],['0.0']]),dict(meta=dict(name='LATE',ll=[0,0]),data=[['M'],['2.0'],['4.5A'],['M']])]
 assert t.totals(R)==[['Ashburnham',42.6178,-71.9159,28.9],['Late',0,0,6.5]]
 # 8. the whole job
 import test_collect as T
-H={1000:120,975:330,950:550,925:770,900:1000,850:1470,800:1970};flat=lambda v,d:T.G(float(v),d,flat=1)
+H={1000:120,925:770,850:1470};flat=lambda v,d=None:T.G(float(v),d,flat=1);warm=lambda s,z:T.tk(s)-.0065*(z-250)
 def extra(u):
-    s=int(u.rsplit('f',1)[1]) if '/gfs.' in u else 0
-    if '/gfs.' in u:return [(flat(250,.25),'HGT:surface:x:')]+([(flat(T.tk(0),.25),'TMP:2 m above ground:anl:')] if s==0 else [])+[x for l,z in H.items() for x in((flat(z,.25),f'HGT:{l} mb:x:'),(flat(T.tk(s)-.0065*(z-250),.25),f'TMP:{l} mb:x:'))]
-    return [(T.G(300.),'HGT:surface:x:')]
+    """ground height, and heights and temperatures aloft"""
+    o=[(T.G(300.),'HGT:surface:x:')]
+    if 'wrfsfcf' in u:s=int(u.rsplit('wrfsfcf',1)[1][:2]);o+=[(flat(H[l]),f'HGT:{l} mb:x:') for l in(1000,850)]+[(flat(warm(s,z)),f'TMP:{l} mb:x:') for l,z in H.items()]
+    return o
 def raw(u,rng=None,tries=0):
+    assert '/gfs.' not in u,'the GFS is not used here'
     if 'github.io' in u:raise OSError('404')
-    b=u.removesuffix('.idx')
-    if not('/gfs.' in u or 'wrfsfcf' in u or 'rrfs' in u):return T.raw(u,rng)
-    if '/20230313' in u or '.20230313' in u:pass
-    f,i=T.file(b);L=i.splitlines();
-    if '/gfs.' in u and b.endswith('f000'):f,L=b'',[]
-    for x,l in extra(b):L.append(f'{len(L)+1}:{len(f)}:d=x:{l}');f+=x
-    d='\n'.join(L).encode() if u.endswith('.idx') else f;return d[rng[0]:rng[1]+1] if rng else d
+    if 'ecmwf' in u:
+        b=re.sub(r'\.(index|grib2)$','',u);f,i=T.file(b);s=int(re.search(r'-(\d+)h-',u)[1]);L=i.splitlines()
+        for l,z in H.items():
+            for p,v in(('gh',z),('t',warm(s,z))):q=flat(v,.25);L.append(json.dumps(dict(param=p,levtype='pl',levelist=str(l),_offset=len(f),_length=len(q))));f+=q
+        i='\n'.join(L)
+    else:
+        b=u.removesuffix('.idx')
+        if not('wrfsfcf' in u or 'rrfs' in u):return T.raw(u,rng)
+        f,i=T.file(b);L=i.splitlines()
+        for x,l in extra(b):L.append(f'{len(L)+1}:{len(f)}:d=x:{l}');f+=x
+        i='\n'.join(L)
+    d=i.encode() if u.endswith(('.idx','.index')) else f;return d[rng[0]:rng[1]+1] if rng else d
 c.raw=raw;t.HERE=pathlib.Path(T.tempfile.mkdtemp());src=pathlib.Path(__file__).resolve().parent.parent;(t.HERE/'terrain-settings.json').write_text((src/'terrain-settings.json').read_text());t.reports=lambda *a:t.totals(R)
 before=(c.BOX,dict(c.FINE),c.STEPS);done=t.main(*T.got);assert sorted(done)==['cma','mar2023','nepa'],done;assert before==(c.BOX,dict(c.FINE),c.STEPS)
 for k in done:
     d=json.loads((t.HERE/f'terrain-{k}.json').read_text());u=np.frombuffer(zlib.decompress(base64.b64decode(d['deflate'])),'u1');V=(u[:len(u)//2].astype(int)|u[len(u)//2:].astype(int)<<8)/100;g=d['grid'];n=g['nx']*g['ny'];print(k,d['t0'],[(m['name'],m['run'],m['steps']) for m in d['models']],'uplift',d['uplift'],os.path.getsize(t.HERE/f'terrain-{k}.json')//1024,'KB')
     for m in d['models']:
-        a=V[m['at']:m['at']+m['steps']*8*n].reshape(m['steps'],8,n);own=300 if m['name'] in('HRRR','REFS','NBM') else 250
+        a=V[m['at']:m['at']+m['steps']*8*n].reshape(m['steps'],8,n);own=300;assert m['name']!='GFS'
         back=np.array([[np.interp(own,d['levels'],a[s,1:,p]) for p in range(0,n,97)] for s in range(m['steps'])]);assert abs(back-a[:,0,::97]).max()<.35,(m['name'],abs(back-a[:,0,::97]).max())
 assert json.loads((t.HERE/'terrain-mar2023.json').read_text())['reports'][0][0]=='Ashburnham'
 print('terrain ok')

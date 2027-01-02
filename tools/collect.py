@@ -1,5 +1,5 @@
 """Builds data.json from the agencies' own public files. ECMWF open data: EPS (its control is the main ECMWF run), AIFS, AIFS ENS.
-NOAA: GFS, GEFS, AI-GFS, AIGEFS, REFS members, RRFS, HRRR, NBM. Snow, precipitation and 2 m temperature in 6-hour steps, out to 7 days (14 for the AIFS and AI-GFS ensembles).
+NOAA: GFS, GEFS, AI-GFS, AIGEFS, REFS members, RRFS, HRRR, NBM. DWD: ICON and its ensemble, temperature only. Snow, precipitation and 2 m temperature in 6-hour steps, out to 7 days (14 for the AIFS and AI-GFS ensembles).
 Needs: pip install eccodes numpy scipy"""
 import json,sys,time,datetime as dt,urllib.request,urllib.error
 from concurrent.futures import ThreadPoolExecutor
@@ -178,6 +178,36 @@ def nbm(i,off):
                 break
         return r,t
     R=pool(one,need,12);return dict(FINE),np.array([x[0] for x in R]).transpose(1,0,2)[:,None],degrees(lambda:np.stack([x[1] for x in R])[None])
+# ---------- DWD (Germany), temperature only ----------
+DWD='https://opendata.dwd.de/weather/nwp/v1/m'
+LATE={}                                 # when to give up on DWD, so a slow server cannot hold up the page
+def triangles(la,lo,g):
+    """ICON's cells are triangles in no grid order, so each comes with its own latitude and longitude. Picks the three nearest cells for every point of grid g"""
+    from scipy.spatial import cKDTree
+    if np.abs(la).max()<2:la,lo=np.degrees(la),np.degrees(lo)
+    lo=(lo+180)%360-180;q=np.where((la>BOX[2]-1)&(la<BOX[3]+1)&(lo>BOX[0]-1)&(lo<BOX[1]+1))[0]
+    if len(q)<50:raise RuntimeError('ICON cell positions look wrong')
+    c=np.cos(np.radians(42.2));X,Y=np.meshgrid(g['lon0']+np.arange(g['nx'])*g['d'],g['lat0']+np.arange(g['ny'])*g['d'])
+    d,j=cKDTree(np.c_[lo[q]*c,la[q]]).query(np.c_[X.ravel()*c,Y.ravel()],k=3)
+    if d[:,0].max()>.5:raise RuntimeError('ICON cells do not cover the map')
+    w=1/(d+1e-4)**2;return q[j],w/w.sum(1,keepdims=True)
+def dwd(model,i,off,mem,g):
+    """2 m temperature, [member, step, point] in kelvin. mem: folder names of the ensemble members, [''] for the main run"""
+    url=lambda p,m,s:f'{DWD}/{model}/p/{p}/r/{i:%Y-%m-%d}T{i:%H}%3A00/{m and "e/"+m+"/"}s/PT{s:03d}H00M.grib2'
+    steps=min(STEPS,(180-off)//6);need=[off+6*(s+1) for s in range(steps)]
+    pool(lambda m:raw(url('T_2M',m,need[-1]),(0,9),2),mem,12)                          # is the run finished?
+    def read(u):
+        if time.time()>LATE.get(model,1e12):raise RuntimeError('DWD is too slow right now')
+        for x in messages(raw(u,None,2)):return ec.codes_get_values(x)
+    la,lo=(read(url(p,mem[0],0)) for p in('CLAT','CLON'));j,w=triangles(la,lo,g)
+    def one(a):
+        v=read(url('T_2M',*a))
+        if len(v)!=len(la):raise RuntimeError('ICON cell count changed')
+        return (v[j]*w).sum(1)
+    return np.array(pool(one,[(m,s) for m in mem for s in need],12)).reshape(len(mem),steps,-1)
+def icon(i,off):g=dict(lon0=-75.,lat0=40.5,d=.125,nx=61,ny=29);return g,degrees(lambda:dwd('icon',i,off,[''],g))
+# 20 of the 40 members: all of them would be 1.7 GB at each update
+def iconeps(i,off):g=dict(lon0=-75.,lat0=40.5,d=.25,nx=31,ny=15);return g,degrees(lambda:dwd('icon-eps',i,off,[f'{m:02d}' for m in range(1,21)],g))
 # ---------- run ----------
 def main(now=None,out='data.json'):
     now=now or dt.datetime.now(UTC);t0=now.replace(hour=now.hour//6*6,minute=0,second=0,microsecond=0);M=[];miss=[];used={}
@@ -191,9 +221,20 @@ def main(now=None,out='data.json'):
                 M.append((name,f'{i:%HZ %b} {i.day}',g,a,tm));used[name]=i;print(name,f'{i:%HZ %b %d}',a.shape,'temperatures' if tm is not None else 'NO TEMPERATURES',round(time.time()-t),'s',flush=True);break
             except Exception as x:print('  skipped',name,f'{i:%HZ %b %d}',repr(x)[:200],flush=True)
         else:miss.append(name)
+    T=[(m[0],m[1],m[2],m[4]) for m in M if m[4] is not None]
+    for name,f,model in(('ICON',icon,'icon'),('ICONEPS',iconeps,'icon-eps')):                               # temperature only, so they stay out of the snow, rain and wind lists. 00Z and 12Z reach 180 hours
+        t=time.time();LATE[model]=t+600
+        for i in runs(t0,(0,12),24):
+            g,tm=f(i,int((t0-i)/H))
+            if tm is not None and T and T[0][0]=='EPS':                             # cells read in the wrong order would still look like temperatures, so check against the ECMWF
+                n=min(tm.shape[1],T[0][3].shape[1]);gap=np.abs(tm[:,:n].mean((0,2))-T[0][3][:,:n].mean((0,2))).mean()
+                if gap>12:print(f'  {name} is {gap:.0f} degrees from the ECMWF, left out',flush=True);tm=None
+            if tm is not None:T.append((name,f'{i:%HZ %b} {i.day}',g,tm));print(name,f'{i:%HZ %b %d}',tm.shape,f'temperatures {tm.min():.0f} to {tm.max():.0f}',round(time.time()-t),'s',flush=True);break
+            print('  skipped',name,f'{i:%HZ %b %d}',flush=True)
+        else:miss.append(name)
     have={m[0] for m in M}
     if 'EPS' not in have or not have&{'AIFS','AIFSENS'}:sys.exit('ECMWF or AIFS did not load: keeping the old page up')
-    write(out,t0,now,[m[:4] for m in M],miss,temps=[(m[0],m[1],m[2],m[4]) for m in M if m[4] is not None],peak=PEAK);print('missing',miss);return t0,now,used
+    write(out,t0,now,[m[:4] for m in M],miss,temps=T,peak=PEAK);print('missing',miss);return t0,now,used
 if __name__=='__main__':
     got=main()
     # wind has its own file, so a missing gust field cannot hold up the snow and rain

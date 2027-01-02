@@ -2,7 +2,7 @@
 import json,re,sys,os,datetime as dt,tempfile
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np,eccodes as ec,collect as c
-NOTEMP=[]                                                     # filled in later, to test a model that has no temperatures
+NOTEMP=[];NODWD=[]                                                     # filled in later, to test a model that has no temperatures
 NOW=dt.datetime(2026,12,30,22,40,tzinfo=dt.timezone.utc)      # first step 18Z; newest finished runs 12Z
 def grib(val,d=None,flat=0):
     g=ec.codes_grib_new_from_samples('regular_ll_sfc_grib2')
@@ -50,7 +50,21 @@ def file(u):
         (G(max(tk(s),tk(s-6))+1,.25,flat=1),f'TMAX:2 m above ground:{s-6}-{s} hour max fcst:'),(G(min(tk(s),tk(s-6))-.5,.25,flat=1),f'TMIN:2 m above ground:{s-6}-{s} hour min fcst:'),*blow(.25))
     if 'nbm' in u:return pack((G(9.),f'APCP:surface:{s-6}-{s} hour acc fcst:prob >1.27:'),(G(3.),f'APCP:surface:{s-6}-{s} hour acc fcst:'),(G(9.),f'ASNOW:surface:{s-6}-{s} hour acc fcst:10% level'),(G(18.),f'ASNOW:surface:{s-6}-{s} hour acc fcst:'),(G(2.),f'TMP:2 m above ground:{s} hour fcst:ens std dev'),(G(tk(s)),f'TMP:2 m above ground:{s} hour fcst:'),(G(99.),f'WIND:10 m above ground:{now}:ens std dev'),(G(spd(s)),f'WIND:10 m above ground:{now}:'),(G(1.5*spd(s)),f'GUST:10 m above ground:{now}:'))
     w=f'0-{s//24} day' if s%24==0 else f'0-{s} hour';return pack((G(9.),f'APCP:surface:{s-1}-{s} hour acc fcst:'),(G(cumul(s)),f'APCP:surface:{w} acc fcst:'),(G(s*3.),f'ASNOW:surface:{w} acc fcst:'),*(() if 'rrfs' in u and '.m003' in u and NOTEMP else ((G(tk(s)),f'TMP:2 m above ground:{s} hour fcst:'),)),*blow(None))
+# ICON: triangles in no order, over a wide area, each with its own latitude and longitude. The ensemble has fewer
+_r=np.random.default_rng(3);CELL={'icon':(_r.uniform(35,50,30000),_r.uniform(-80,-60,30000)),'icon-eps':(_r.uniform(35,50,9000),_r.uniform(280,300,9000))}
+def tri(v):
+    g=ec.codes_grib_new_from_samples('GRIB2')
+    for k,x in(('gridDefinitionTemplateNumber',101),('numberOfDataPoints',len(v)),('bitsPerValue',24)):ec.codes_set(g,k,x)
+    ec.codes_set_values(g,v);m=ec.codes_get_message(g);ec.codes_release(g);return m
+@lru_cache(None)
+def dwd(u):
+    m=re.fullmatch(r'https://opendata\.dwd\.de/weather/nwp/v1/m/(icon|icon-eps)/p/(CLAT|CLON|T_2M)/r/2026-12-30T12%3A00/(e/(\d\d)/)?s/PT(\d{3})H00M\.grib2',u)
+    if not m or NODWD or (m[1]=='icon-eps')!=bool(m[3]) or m[3] and not 1<=int(m[4])<=40:raise OSError('404')
+    s=int(m[5]);la,lo=CELL[m[1]]
+    if s>180 or s>78 and s%3 or m[2]!='T_2M' and s:raise OSError('404')
+    return tri(la if m[2]=='CLAT' else lo if m[2]=='CLON' else tk(s)+2*(la-42)+(int(m[4])-10)*.1 if m[3] else tk(s)+2*(la-42))      # 2 degrees warmer per degree north, so a mixed-up map shows
 def raw(u,rng=None,tries=0):
+    if 'dwd.de' in u:b=dwd(u);return b[rng[0]:rng[1]+1] if rng else b
     idx=u.endswith(('.idx','.index'));f,i=file(re.sub(r'\.(idx|index|grib2)$','',u) if 'ecmwf' in u else re.sub(r'\.idx$','',u));b=i.encode() if idx else f
     return b[rng[0]:rng[1]+1] if rng else b
 c.raw=raw;out=os.path.join(tempfile.mkdtemp(),'data.json');got=c.main(NOW,out)
@@ -71,16 +85,25 @@ for m in d['models']:print('ok',m['name'],m['run'],m['n'],'members',m['steps'],'
 def temps(d):
     t=d['temps'];u=np.frombuffer(zlib.decompress(base64.b64decode(t['deflate'])),'u1');return t,(u[:len(u)//2].astype(int)|u[len(u)//2:].astype(int)<<8)/2-100
 t,W=temps(d);F=lambda k:(k-273.15)*1.8+32
-assert len(t['models'])==11 and t['peaks'],[m['name'] for m in t['models']]
+assert len(t['models'])==13 and t['peaks'] and [(m['name'],m['n'],m['steps']) for m in t['models'][-2:]]==[('ICON',1,28),('ICONEPS',20,28)],[m['name'] for m in t['models']]
 assert t['slots'][0]==dict(k='lo',date='2026-12-31',s=2) and t['slots'][1]==dict(k='hi',date='2026-12-31',s=4),t['slots'][:2]
 for m in t['models']:
     g=m['grid'];a=W[m['at']:m['at']+m['n']*m['slots']*g['nx']*g['ny']].reshape(m['n'],m['slots'],-1)
     for i in range(m['slots']):
         want=F(276.) if t['slots'][i]['k']=='hi' else F(269.5)
+        if m['name'].startswith('ICON'):
+            y=np.repeat(g['lat0']+np.arange(g['ny'])*g['d'],g['nx']);w=want+1.8*(2*(y-42))+(np.arange(1,21)[:,None]-10)*.18*(m['n']>1);assert abs(a[:,i]-w).max()<1.6 and abs(a[:,i]-w).mean()<.35,(m['name'],abs(a[:,i]-w).max(),abs(a[:,i]-w).mean());continue
         if m['name'].startswith('AIG'):want=F(271.) if t['slots'][i]['k']=='hi' else F(269.5)     # these files are a flat 270 K
         assert abs(a[:,i]-want).max()<=.3,(m['name'],i,a[0,i,0],want)
     print('ok temperatures',m['name'],m['n'],'members',m['slots'],'highs and lows')
-NOTEMP.append(1);file.cache_clear();c.main(NOW,out);e=json.load(open(out));assert len(e['models'])==11 and 'REFS' not in [m['name'] for m in e['temps']['models']] and len(e['temps']['models'])==10;print('ok a model without temperatures keeps its snow and rain')
+NOTEMP.append(1);file.cache_clear();c.main(NOW,out);e=json.load(open(out));assert len(e['models'])==11 and 'REFS' not in [m['name'] for m in e['temps']['models']] and len(e['temps']['models'])==12;print('ok a model without temperatures keeps its snow and rain')
+NODWD.append(1);dwd.cache_clear();c.main(NOW,out);e=json.load(open(out));assert e['missing']==['ICON','ICONEPS'] and len(e['temps']['models'])==10;print('ok without the ICON the page still goes out');NODWD.clear()
+_t=CELL['icon'];CELL['icon']=(np.radians(_t[0]),np.radians(_t[1]));dwd.cache_clear();z=c.triangles(*CELL['icon'],c.icon.__globals__['FINE']);assert abs(_t[0][z[0]]-np.repeat(40.8+np.arange(59)*.05,131)[:,None]).max()<1;CELL['icon']=_t;print('ok positions in radians')
+_i=c.icon;c.icon=lambda i,o:(lambda q:(q[0],None if q[1] is None else q[1]+30))(_i(i,o));c.main(NOW,out);e=json.load(open(out));assert e['missing']==['ICON'] and [m['name'] for m in e['temps']['models']][-1]=='ICONEPS';c.icon=_i;print('ok an ICON that is far off is left out')
+c.LATE.clear();c.LATE['icon']=0
+try:c.dwd('icon',dt.datetime(2026,12,30,12),6,[''],dict(lon0=-75.,lat0=40.5,d=.125,nx=61,ny=29));raise SystemExit('no time limit')
+except RuntimeError as x:print('ok time limit:',x)
+assert 'ICON' not in got[2] and 'ICONEPS' not in got[2]
 # ---------- wind ----------
 import wind as w;sys.modules['collect']=c;w.c=c;NOTEMP.clear();file.cache_clear();wo=os.path.join(os.path.dirname(out),'wind.json');w.main(*got,wo)
 d=json.load(open(wo));u=np.frombuffer(zlib.decompress(base64.b64decode(d['deflate'])),'u1');V=u[:len(u)//2].astype(int)|u[len(u)//2:].astype(int)<<8

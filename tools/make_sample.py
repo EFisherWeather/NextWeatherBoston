@@ -27,6 +27,7 @@ def warm(n,g,steps,seed):
             w+=r.normal(0,.55) if n>1 else 0;h=(6*(s+1)-5)%24;O[e,s]=base+6*np.cos((h-14.5)/24*2*np.pi)+8*np.sin((s-6+ph)/6.5)+w
     return O.reshape(n,steps,-1)
 T=[(nm,run_,g,warm(a.shape[1],g,a.shape[2],k)) for k,(nm,run_,g,a) in enumerate(M)]
+T+=[('ICON','sample run',dict(lon0=-75.,lat0=40.5,d=.125,nx=61,ny=29)),('ICONEPS','sample run',C)];T[-2]+=(warm(1,T[-2][2],28,40)+1,);T[-1]+=(warm(20,C,28,41)+1,)
 write('data.json',t0,t0+dt.timedelta(minutes=30),M,[],sample=True,temps=T)
 # wind for the same made-up storm. wind.json is for testing only: do not upload it
 def blow(n,g,steps,seed):
