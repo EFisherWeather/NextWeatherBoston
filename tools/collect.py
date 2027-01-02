@@ -246,6 +246,10 @@ if __name__=='__main__':
     try:
         import wind;wind.main(*got)
     except BaseException as x:print('no wind',repr(x)[:300],flush=True)
+    # hour by hour snow at the ski areas
+    try:
+        import mountains;mountains.main(*got)
+    except BaseException as x:print('no mountain snow',repr(x)[:300],flush=True)
     # snow on real terrain has its own files too
     try:
         import terrain;terrain.main(*got)
