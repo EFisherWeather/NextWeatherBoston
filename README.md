@@ -14,14 +14,18 @@ The `data.json` in this folder is a made-up sample storm. The first good run rep
 Everything is in `config.js`: highlighted counties, towns, weights, time windows, logos and colors.
 
 ## How the blend works
-| Hours out | Weights |
-|---|---|
-| Under 36 | ECMWF 30, REFS 30, AIFS 20, HRRR 10, NBM 10 |
-| 36 to 72 | ECMWF 30, AIFS 30, GFS 20, REFS 20 |
-| 72 to 168 (7 days) | AIFS 50, AI-GFS 30, EPS 20 (AIFS and AI-GFS single runs) |
-| 168 to 336 (14 days) | AIFS ensemble 60, AI-GFS ensemble 40 |
+| Hours out | Snow, rain and wind | Temperature |
+|---|---|---|
+| Under 36 | ECMWF 30, REFS 30, AIFS 20, HRRR 10, NBM 10 | ECMWF 30, ICON 30, REFS 20, NBM 20 |
+| 36 to 72 | ECMWF 30, AIFS 30, GFS 20, REFS 20 | ECMWF 40, ICON 40, NBM 20 |
+| 72 to 168 (7 days) | AIFS 50, AI-GFS 30, EPS 20 (AIFS and AI-GFS single runs) | AIFS 40, ICON 40, ECMWF 20 |
+| 168 to 336 (14 days) | AIFS ensemble 60, AI-GFS ensemble 40 | The same |
 
 - Amounts are blended in 6-hour pieces. Each piece uses the weights for its own hours, then the pieces are added.
+- Snowfall never uses the GFS. Its share goes to the HRRR, the best scorer on the March 2023 nor'easter, then to the NBM after the HRRR ends at hour 48. That is the `notForSnow` line in `config.js`. Rain and wind still use the GFS.
+- Temperature weights are the `t` lists in `config.js`, and `w` is for everything else. On the page, the sliders under a temperature graphic change only temperature.
+- The ICON is the German weather service's global model (Deutscher Wetterdienst, CC BY 4.0). Only its 2 meter temperature is read, from the 00Z and 12Z runs, which reach 180 hours. Ranges and chances use 20 of its 40 ensemble runs, to keep the download under 1 GB. If the German server is slow, the update gives up on it after 10 minutes and the other models share its part.
+- The GFS has no weight in temperature. Its own true highs and lows are still used to correct every model for peaks that 6-hourly readings miss.
 - Chances and ranges need whole-period totals, so they use the weights for the hour the period ends.
 - Amounts use the main run of the ECMWF, AIFS, GFS, AI-GFS, HRRR and NBM, and the member average of the REFS and EPS.
 - Chances use the matching ensemble (EPS, AIFS ENS, GEFS, AIGEFS, REFS). HRRR and NBM count as one run each.
@@ -51,7 +55,7 @@ TT Norms Pro is a licensed font and this site is public, so never add its files 
 The Wind gusts and Sustained wind tabs use the same model runs and weights as the snow and rain. `tools/wind.py` downloads them after the rest and writes `wind.json`, which the page loads the first time a wind tab is opened. Each number is the strongest wind in its period, in mph, 10 meters up. The AIFS and AI-GFS do not forecast gusts, so theirs are estimated from their sustained wind. Any model that could not be read is listed under `skipped` in `wind.json`. The speeds offered for the chances are in `config.js`, under `wind`. `tools/make_sample.py` also writes a made-up `wind.json` for testing: do not upload it.
 
 ## Terrain snow
-`terrain.html` and `terrain.js` draw snow on the real hills. `tools/terrain.py`, run by `collect.py`, writes one `terrain-NAME.json` per region with how much snow each model gives at a ladder of heights. The browser adds the elevation of every spot (USGS and NOAA data, from the public Terrain Tiles on AWS) and blends with your weights. `terrain-settings.json` holds the regions, towns and peaks. The road profiles (a side view of a highway with the snow on it) are in `terrain-roads.json`. The Pennsylvania region is only for testing: delete its entry when you are done with it. The March 2023 replay is worked out once and then reused. `tools/test_terrain.py` checks the method.
+`terrain.html` and `terrain.js` draw snow on the real hills. `tools/terrain.py`, run by `collect.py`, writes one `terrain-NAME.json` per region with how much snow each model gives at a ladder of heights. The browser adds the elevation of every spot (USGS and NOAA data, from the public Terrain Tiles on AWS) and blends the models with the `weights` in `terrain-settings.json` (ECMWF, REFS, HRRR and NBM only, separate from the model center's weights). `terrain-settings.json` holds the regions, towns and peaks. The road profiles (a side view of a highway with the snow on it) are in `terrain-roads.json`. The Pennsylvania region is only for testing: delete its entry when you are done with it. The March 2023 replay is worked out once and then reused. `tools/test_terrain.py` checks the method.
 
 ## Live radar
 

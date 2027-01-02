@@ -8,12 +8,16 @@ window.CONFIG={
   '33015','33011','33005','33013',                                                          // Rockingham Hillsborough Cheshire Merrimack
   '44001','44003','44005','44007','44009'],
  /* Blend weights by how far out the forecast is, in hours. Each 6-hour piece of a map uses the row for its own hours,
-    and the pieces are added up. If a model is missing or stops short, the others in its row are rescaled to 100%. */
+    and the pieces are added up. If a model is missing or stops short, the others in its row are rescaled to 100%.
+    w: snow, rain and wind. t: temperature, which uses w where there is no t. ICON is read for temperature only. */
  tiers:[
-  {upTo:36, name:'Under 36 hours', w:{ECMWF:30,REFS:30,AIFS:20,HRRR:10,NBM:10}},
-  {upTo:72, name:'36 to 72 hours', w:{ECMWF:30,AIFS:30,GFS:20,REFS:20}},
-  {upTo:168,name:'72 hours to 7 days', w:{AIFS:50,AIGFS:30,EPS:20}},            // single runs of the AIFS and AI-GFS
+  {upTo:36, name:'Under 36 hours', w:{ECMWF:30,REFS:30,AIFS:20,HRRR:10,NBM:10},t:{ECMWF:30,ICON:30,REFS:20,NBM:20}},
+  {upTo:72, name:'36 to 72 hours', w:{ECMWF:30,AIFS:30,GFS:20,REFS:20},t:{ECMWF:40,ICON:40,NBM:20}},
+  {upTo:168,name:'72 hours to 7 days', w:{AIFS:50,AIGFS:30,EPS:20},t:{AIFS:40,ICON:40,ECMWF:20}},            // single runs of the AIFS and AI-GFS
   {upTo:999,name:'7 to 14 days', w:{AIFSENS:60,AIGEFS:40}}],
+ /* Snowfall never uses these models. Each one's share goes to the first model listed that reaches that hour, best scorer first.
+    Scored on 245 snow reports from the March 2023 nor'easter, typical miss: HRRR 4.0 inches, NBM 5.4, GFS 10.2. Rain and wind are not affected. */
+ notForSnow:{GFS:['HRRR','NBM']},
  /* Wind chances shown on the page, in mph. Pick any four for each. */
  wind:{gust:[30,40,50,60],sustained:[15,20,30,40]},
  /* What each name reads. amount: the run used for forecast amounts ('EPS#0' is the ensemble's control, the main ECMWF run).
@@ -28,7 +32,8 @@ window.CONFIG={
   AIGEFS:{label:'AI-GFS ensemble',amount:['AIGEFS'],odds:['AIGEFS']},
   REFS:{label:'REFS',amount:['REFS','RRFS'],odds:['REFS']},
   HRRR:{label:'HRRR',amount:['HRRR'],odds:['HRRR']},
-  NBM:{label:'NBM',amount:['NBM'],odds:['NBM']}},
+  NBM:{label:'NBM',amount:['NBM'],odds:['NBM']},
+  ICON:{label:'ICON',amount:['ICON'],odds:['ICONEPS','ICON']}},
  /* name, latitude, longitude, shown at first, and optionally [right, down]: pixels to nudge that town's label.
     Labels are centered on their towns and slide apart only where they would overlap. */
  cities:[

@@ -7,10 +7,10 @@ async function unpack(j){const z=Uint8Array.from(atob(j.deflate),c=>c.charCodeAt
 const tier=(D,C,s)=>C.tiers.findIndex(t=>(s+1)*6-D.lag<=t.upTo);
 /* first listed run that reaches step s: {m: model, e: single member or null} */
 function pick(D,L,s){for(const q of L){const[n,e]=q.split('#'),m=D.models.find(x=>x.name===n);if(m&&s<m.steps)return {m,e:e==null?null:+e}}return null}
-/* who is in the blend at step s, and their share */
-function row(D,C,s,use,custom){const t=tier(D,C,s),w=custom?.[t]||C.tiers[t].w,l=Object.keys(w).filter(k=>w[k]>0).map(k=>({k,w:w[k],r:pick(D,C.sources[k][use],s)})).filter(x=>x.r),T=l.reduce((q,x)=>q+x.w,0);return {t,list:l.map(x=>({...x,w:x.w/T}))}}
+/* who is in the blend at step s, and their share. For snowfall, a model that is not used for snow hands its share to the next best one that reaches step s */
+function row(D,C,s,use,custom,snow){const t=tier(D,C,s),w={...(custom?.[t]||C.tiers[t].w)};if(snow)for(const[x,L]of Object.entries(C.notForSnow||{}))if(x in w){const k=L.find(k=>pick(D,C.sources[k][use],s));if(k)w[k]=(w[k]||0)+w[x];delete w[x]}const l=Object.keys(w).filter(k=>w[k]>0).map(k=>({k,w:w[k],r:pick(D,C.sources[k][use],s)})).filter(x=>x.r),T=l.reduce((q,x)=>q+x.w,0);return {t,list:l.map(x=>({...x,w:x.w/T}))}}
 /* amounts: runs of steps that share the same blend, so each piece of the period uses its own weights */
-function pieces(D,C,a,b,custom){const o=[];for(let s=a;s<=b;s++){const r=row(D,C,s,'amount',custom),id=r.t+r.list.map(x=>x.r.m.name).join(),q=o[o.length-1];if(q&&q.id===id)q.b=s;else o.push({id,a:s,b:s,t:r.t,list:r.list})}return o}
+function pieces(D,C,a,b,custom,snow){const o=[];for(let s=a;s<=b;s++){const r=row(D,C,s,'amount',custom,snow),id=r.t+r.list.map(x=>x.r.m.name).join(),q=o[o.length-1];if(q&&q.id===id)q.b=s;else o.push({id,a:s,b:s,t:r.t,list:r.list})}return o}
 /* each member's total at each grid point */
 function totals(V,m,v,a,b,only=null){const np=m.grid.nx*m.grid.ny,out=[];for(let e=only??0;e<(only==null?m.n:only+1);e++){const f=new Float32Array(np);for(let s=a;s<=b;s++){const o=m.at+((v*m.n+e)*m.steps+s)*np;for(let p=0;p<np;p++)f[p]+=V[o+p]===NOVAL?NaN:V[o+p]}for(let p=0;p<np;p++)f[p]/=100;out.push(f)}return out}
 /* wind: each member's strongest 6 hours in the period, in mph */
